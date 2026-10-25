@@ -1,0 +1,15 @@
+,count
+label_files_total,22068
+pairs_missing_a_phase,0
+images_missing_png,0
+png_size_differs_from_metadata,0
+xy_vs_lnglat_feature_count_differs,0
+buildings_total,850736
+non_building_features,0
+invalid_polygons,80
+polygons_out_of_image_bounds,5772
+tiny_polygons_lt_16px2,0
+post_unclassified,14011
+post_missing_subtype,0
+pairs_with_uid_mismatch,0
+pairs_with_zero_common_uids,0

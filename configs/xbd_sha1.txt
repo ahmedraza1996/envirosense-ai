@@ -1,0 +1,5 @@
+b37a4ef4ee9c909e2b19d046e49d42ee3965714b  train_images_labels_targets.tar.gz
+5bf6aaf8a71980b633fb4661776a99a200891de5  tier3.tar.gz
+86ed3dba2f8d16ceceb75d451005054fefa9616f  test_images_labels_targets.tar.gz
+fe7f162f0895bfaff134cab3abc23872f38d17da  hold_images_labels_targets.tar.gz
+0b3bda08084ac102d8b540261ebbba0094203a2f  xview_geotransforms.json.tgz
