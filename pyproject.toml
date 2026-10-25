@@ -1,0 +1,33 @@
+[project]
+name = "envirosense-xbd"
+version = "0.1.0"
+description = "xBD building damage assessment (post-only vs paired)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "torch",
+  "torchvision",
+  "timm",
+  "numpy",
+  "pandas",
+  "pyarrow",
+  "scikit-learn",
+  "shapely",
+  "pyproj",
+  "geopandas",
+  "rasterio",
+  "opencv-python-headless",
+  "pillow",
+  "tqdm",
+  "pyyaml",
+  "matplotlib",
+  "tensorboard",
+]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu126" }
+torchvision = { index = "pytorch-cu126" }
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true

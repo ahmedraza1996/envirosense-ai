@@ -1,0 +1,9 @@
+.venv/
+data/
+runs/
+tmp/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*.pt
+*.pth
