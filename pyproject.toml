@@ -21,7 +21,12 @@ dependencies = [
   "pyyaml",
   "matplotlib",
   "tensorboard",
+  "ultralytics",
 ]
+
+[tool.uv]
+# ultralytics pulls in opencv-python; drop it so it cannot overwrite the cv2 files of opencv-python-headless
+override-dependencies = ["opencv-python; sys_platform == 'never'"]
 
 [tool.uv.sources]
 torch = { index = "pytorch-cu126" }
