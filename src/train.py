@@ -32,6 +32,10 @@ def parse():
     p.add_argument("--model", choices=["post", "paired"], required=True)
     p.add_argument("--arch", default="resnet18")
     p.add_argument("--fusion", default="concat_diff", choices=["concat", "concat_diff"])
+    p.add_argument("--protocol", choices=["folds", "official"], default="folds")
+    p.add_argument("--val-mode", choices=["pairs", "fold"], default="pairs",
+                   help="folds protocol: validate on held-out pairs of training events, or on a held-out event fold")
+    p.add_argument("--val-frac", type=float, default=0.1)
     p.add_argument("--test-fold", type=int, default=3)
     p.add_argument("--val-fold", type=int, default=4)
     p.add_argument("--exclude-tier3", action="store_true")
@@ -101,8 +105,22 @@ def main():
 
     idx = load_index()
     y, events = idx.label.to_numpy(), idx.disaster.to_numpy()
-    train_rows = select_rows(idx, set(range(5)) - {a.test_fold, a.val_fold}, a.exclude_tier3)
-    val_rows, test_rows = select_rows(idx, [a.val_fold]), select_rows(idx, [a.test_fold])
+    usable = (idx.label >= 0) & ~idx.empty_poly
+    if a.protocol == "official":  # in-distribution benchmark: same events in train, val and test
+        train_split = ["train"] if a.exclude_tier3 else ["train", "tier3"]
+        train_rows = idx.row[usable & idx.official_split.isin(train_split)].to_numpy()
+        val_rows = idx.row[usable & (idx.official_split == "test")].to_numpy()
+        test_rows = idx.row[usable & (idx.official_split == "hold")].to_numpy()
+    elif a.val_mode == "pairs":  # unseen-event test fold; validation = held-out pairs of the training events
+        train_rows = select_rows(idx, set(range(5)) - {a.test_fold}, a.exclude_tier3)
+        pairs = np.sort(idx.pair_id.iloc[train_rows].unique())
+        val_pairs = set(np.random.default_rng(a.seed).choice(pairs, int(len(pairs) * a.val_frac), replace=False))
+        in_val = idx.pair_id.iloc[train_rows].isin(val_pairs).to_numpy()
+        train_rows, val_rows = train_rows[~in_val], train_rows[in_val]
+        test_rows = select_rows(idx, [a.test_fold])
+    else:  # validation on a separate held-out event fold
+        train_rows = select_rows(idx, set(range(5)) - {a.test_fold, a.val_fold}, a.exclude_tier3)
+        val_rows, test_rows = select_rows(idx, [a.val_fold]), select_rows(idx, [a.test_fold])
     if a.subset:
         train_rows = rng.choice(train_rows, min(a.subset, len(train_rows)), replace=False)
     if a.val_max and len(val_rows) > a.val_max:
