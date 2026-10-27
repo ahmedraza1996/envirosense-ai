@@ -32,4 +32,15 @@ whole hazard type. Superseded by selection on held-out pairs of the training eve
 
 ## 3. Unseen events, fold 3 test, pair validation
 
-Pending: A_r18_f3_s0, B_r18_f3_s0.
+Test fold 3 = guatemala-volcano, hurricane-florence, joplin-tornado, lower-puna-volcano, midwest-flooding,
+moore-tornado, tuscaloosa-tornado (never seen in training). Checkpoint selection on 10% held-out pairs of the
+training events.
+
+| Model | Val macro-F1 (seen events) | Test macro-F1 (unseen) | No-damage | Minor | Major | Destroyed | Run |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| A post-only | 0.681 | 0.492 | 0.842 | 0.223 | 0.152 | 0.752 | A_r18_f3_s0 |
+| B paired | 0.723 | **0.512** | 0.799 | 0.237 | 0.230 | 0.781 | B_r18_f3_s0 |
+
+About 0.2 macro-F1 is lost moving to unseen events; minor and major damage collapse, destroyed holds.
+B is ahead of A in both protocols (+3.4 official, +2.0 unseen), largest on major damage. Single seed: needs
+repeated seeds and the other folds before it is a finding.
