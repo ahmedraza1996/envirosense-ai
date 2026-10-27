@@ -44,3 +44,17 @@ training events.
 About 0.2 macro-F1 is lost moving to unseen events; minor and major damage collapse, destroyed holds.
 B is ahead of A in both protocols (+3.4 official, +2.0 unseen), largest on major damage. Single seed: needs
 repeated seeds and the other folds before it is a finding.
+
+## 4. YOLO26n-seg on 512 tiles (validation = event fold 4, unseen events)
+
+Trained 25 epochs at 512 px (1024 tiles cut into 4), batch 8, FP32, GPU memory capped at 60%; best epoch 15
+for both (early stopping). Validation fold 4 = hurricane-matthew, mexico-earthquake, portugal-wildfire.
+Metrics are Ultralytics instance-level precision/recall/mAP at IoU 0.5.
+
+| Model | Box P | Box R | Box mAP50 | Mask P | Mask R | Mask mAP50 | Run |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Building finder (1 class) | 0.389 | 0.272 | 0.242 | 0.364 | 0.229 | 0.196 | runs/yolo/Y_building_n512 |
+| Direct damage (4 classes) | 0.135 | 0.085 | 0.065 | 0.136 | 0.072 | 0.054 | runs/yolo/Y_damage_n512 |
+
+Both are weak on unseen dense events. Pending: building-level recall and pixel F1 against xBD footprints on the
+unseen test fold, and a larger model (YOLO26s) within the memory cap.
