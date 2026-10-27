@@ -14,6 +14,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 os.environ.setdefault("TORCH_HOME", str(ROOT / ".cache" / "torch"))  # keep downloaded weights in the project
+# PyTorch 2.14 routes some ops (e.g. bmm outer products in the YOLO loss) to Triton kernels, which need a C
+# compiler this server lacks; keep the standard CUDA kernels.
+os.environ.setdefault("TORCH_DISABLE_NATIVE_JIT", "1")
 
 import numpy as np
 import pandas as pd
