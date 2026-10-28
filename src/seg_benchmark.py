@@ -99,7 +99,7 @@ def dice_loss(prob, target, eps=1.0):
     return 1 - (2 * inter + eps) / (prob.sum() + target.sum() + eps)
 
 
-def loss_fn(loc_logit, dmg_logit, loc_t, dmg_t, class_w):
+def loss_fn(loc_logit, dmg_logit, loc_t, dmg_t, class_w, dice_mode="all"):
     l_loc = F.binary_cross_entropy_with_logits(loc_logit, loc_t) + dice_loss(torch.sigmoid(loc_logit), loc_t)
     target = dmg_t - 1  # 0..3 on damage-labelled building pixels, -1 elsewhere (ignored)
     l_ce = F.cross_entropy(dmg_logit, target.clamp(min=0), weight=class_w, reduction="none")
@@ -108,7 +108,11 @@ def loss_fn(loc_logit, dmg_logit, loc_t, dmg_t, class_w):
     if m.sum() > 0:
         p = torch.softmax(dmg_logit, 1)
         onehot = F.one_hot(target.clamp(min=0), 4).permute(0, 3, 1, 2).float()
-        l_dmg = l_dmg + sum(dice_loss(p[:, c] * m, onehot[:, c] * m) for c in range(4)) / 4
+        if dice_mode == "present":  # only classes present in this batch; absent ones add a fixed floor and push rare classes down
+            present = [c for c in range(4) if onehot[:, c].mul(m).sum() > 0]
+            l_dmg = l_dmg + sum(dice_loss(p[:, c] * m, onehot[:, c] * m) for c in present) / len(present)
+        else:
+            l_dmg = l_dmg + sum(dice_loss(p[:, c] * m, onehot[:, c] * m) for c in range(4)) / 4
     return l_loc + l_dmg
 
 
@@ -181,6 +185,9 @@ def main():
     p.add_argument("--bs", type=int, default=4)
     p.add_argument("--crop", type=int, default=512)
     p.add_argument("--lr", type=float, default=2e-4)
+    p.add_argument("--lr-schedule", choices=["cosine", "constant"], default="cosine",
+                   help="both start with a 500-step linear warm-up")
+    p.add_argument("--dice", choices=["all", "present"], default="all", help="damage Dice over all 4 classes or only those in the batch")
     p.add_argument("--workers", type=int, default=2)
     p.add_argument("--eval-every", type=int, default=2)
     p.add_argument("--max-steps-per-epoch", type=int, default=0, help="0 = one pass over training pairs")
@@ -191,6 +198,17 @@ def main():
     p.add_argument("--eval-test", action="store_true")
     a = p.parse_args()
 
+    # Multi-GPU: launched with torchrun, one process per GPU; --bs is the global batch, split across GPUs.
+    distributed = "LOCAL_RANK" in os.environ
+    rank, world = (int(os.environ["RANK"]), int(os.environ["WORLD_SIZE"])) if distributed else (0, 1)
+    gpu = int(os.environ["LOCAL_RANK"]) if distributed else a.gpu
+    device = torch.device(f"cuda:{gpu}")
+    torch.cuda.set_device(device)
+    if distributed:
+        import datetime
+        torch.distributed.init_process_group("nccl", timeout=datetime.timedelta(minutes=60))
+    main_proc = rank == 0
+
     torch.manual_seed(a.seed)
     out = ROOT / "runs" / a.name
     out.mkdir(parents=True, exist_ok=True)
@@ -200,32 +218,44 @@ def main():
     train_items = [x for i, x in enumerate(pool) if i not in val_idx]
     val_items = [x for i, x in enumerate(pool) if i in val_idx]
 
-    device = torch.device(f"cuda:{a.gpu}")
     torch.cuda.set_per_process_memory_fraction(a.gpu_mem_frac, device)
     torch.backends.cudnn.benchmark = True
-    model = SiameseUNet(a.encoder, mode=a.mode).to(device)
+    net = SiameseUNet(a.encoder, mode=a.mode)
+    if distributed:  # BatchNorm statistics over the global batch, so results match single-GPU training
+        net = nn.SyncBatchNorm.convert_sync_batchnorm(net)
+    net = net.to(device)
+    model = torch.nn.parallel.DistributedDataParallel(net, device_ids=[gpu]) if distributed else net
     # inverse class frequency over damage-labelled buildings (audit counts), normalised to mean 1
     counts = np.array([313033, 36860, 29904, 31560], np.float64)
     class_w = torch.tensor(counts.sum() / (4 * counts), dtype=torch.float32, device=device)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
-    dl = DataLoader(Pairs(train_items, a.crop, True), batch_size=a.bs, shuffle=True, num_workers=a.workers,
-                    drop_last=True, pin_memory=True, persistent_workers=True)
+    train_ds = Pairs(train_items, a.crop, True)
+    sampler = torch.utils.data.DistributedSampler(train_ds, seed=a.seed, drop_last=True) if distributed else None
+    dl = DataLoader(train_ds, batch_size=a.bs // world, shuffle=sampler is None, sampler=sampler,
+                    num_workers=a.workers, drop_last=True, pin_memory=True, persistent_workers=True)
     steps_per_epoch = a.max_steps_per_epoch or len(dl)
     total = a.epochs * steps_per_epoch
-    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1, (s + 1) / 500) * 0.5 * (1 + math.cos(math.pi * s / total)))
-    (out / "config.json").write_text(json.dumps({**vars(a), "n_train": len(train_items), "n_val": len(val_items)}, indent=2))
-    print(f"train {len(train_items)} pairs | val {len(val_items)} | {steps_per_epoch} steps/epoch", flush=True)
+    decay = (lambda s: 0.5 * (1 + math.cos(math.pi * s / total))) if a.lr_schedule == "cosine" else (lambda s: 1.0)
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1, (s + 1) / 500) * decay(s))
+    if main_proc:
+        (out / "config.json").write_text(json.dumps(
+            {**vars(a), "world_size": world, "n_train": len(train_items), "n_val": len(val_items)}, indent=2))
+        print(f"train {len(train_items)} pairs | val {len(val_items)} | {steps_per_epoch} steps/epoch | "
+              f"{world} GPU(s), global batch {a.bs}", flush=True)
 
     best = -1.0
-    with open(out / "log.jsonl", "a") as log:
+    log = open(out / "log.jsonl", "a") if main_proc else None
+    if True:
         for ep in range(a.epochs):
+            if sampler is not None:
+                sampler.set_epoch(ep)
             t0, tot, n = time.time(), 0.0, 0
             for step, (pre, post, loc_t, dmg_t, _) in enumerate(dl):
                 if step >= steps_per_epoch:
                     break
                 pre, post = pre.to(device, non_blocking=True), post.to(device, non_blocking=True)
                 loc_t, dmg_t = loc_t.to(device, non_blocking=True), dmg_t.to(device, non_blocking=True)
-                loss = loss_fn(*model(pre, post), loc_t, dmg_t, class_w)
+                loss = loss_fn(*model(pre, post), loc_t, dmg_t, class_w, a.dice)
                 opt.zero_grad(set_to_none=True)
                 loss.backward()
                 opt.step()
@@ -233,19 +263,30 @@ def main():
                 tot, n = tot + loss.item(), n + 1
                 if step % 200 == 0 and available_ram_gb() < a.min_free_ram_gb:
                     raise RuntimeError("host RAM low, stopping to protect the server")
-            rec = {"epoch": ep, "loss": round(tot / max(n, 1), 4), "train_min": round((time.time() - t0) / 60, 1),
+            rec = {"epoch": ep, "loss": round(tot / max(n, 1), 4), "lr": opt.param_groups[0]["lr"],
+                   "train_min": round((time.time() - t0) / 60, 1),
                    "gpu_peak_gb": round(torch.cuda.max_memory_allocated(device) / 2**30, 2),
                    "ram_avail_gb": round(available_ram_gb(), 1)}
-            if (ep + 1) % a.eval_every == 0 or ep == a.epochs - 1:
-                r = evaluate(model, val_items, device, a.workers)
-                rec["val"] = {k: round(v, 4) for k, v in r.items()}
-                if r["score"] > best:
-                    best = r["score"]
-                    torch.save({"model": model.state_dict(), "epoch": ep, "args": vars(a)}, out / "best.pt")
-            print(json.dumps(rec), flush=True)
-            log.write(json.dumps(rec) + "\n")
-            log.flush()
+            if main_proc:  # evaluation and checkpoints on GPU 0 only; the other GPU waits at the barrier
+                torch.save({"model": net.state_dict(), "opt": opt.state_dict(), "epoch": ep, "args": vars(a)}, out / "last.pt")
+                if (ep + 1) % a.eval_every == 0 or ep == a.epochs - 1:
+                    r = evaluate(net, val_items, device, a.workers)
+                    rec["val"] = {k: round(v, 4) for k, v in r.items()}
+                    if r["score"] > best:
+                        best = r["score"]
+                        torch.save({"model": net.state_dict(), "epoch": ep, "args": vars(a)}, out / "best.pt")
+                print(json.dumps(rec), flush=True)
+                log.write(json.dumps(rec) + "\n")
+                log.flush()
+            if distributed:
+                torch.distributed.barrier()
 
+    if distributed:
+        torch.distributed.destroy_process_group()
+    if not main_proc:
+        return
+    log.close()
+    model = net
     if a.eval_test:
         model.load_state_dict(torch.load(out / "best.pt", map_location=device)["model"])
         res = {}
