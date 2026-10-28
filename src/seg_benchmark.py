@@ -70,18 +70,24 @@ class Pairs(Dataset):
 
 
 class SiameseUNet(nn.Module):
-    """Shared U-Net on pre and post; mode 'post' sees only the post image (post-only benchmark)."""
+    """One U-Net, three ways of seeing the images:
+    post   - post image only (3 channels)
+    early  - pre and post stacked as one 6-channel input to a single U-Net (early fusion)
+    paired - the same U-Net applied to pre and post separately, features concatenated (Siamese)
+    """
 
     def __init__(self, encoder="resnet34", feat=16, mode="paired"):
         super().__init__()
         self.mode = mode
-        self.unet = smp.Unet(encoder, encoder_weights="imagenet", classes=feat)
+        self.unet = smp.Unet(encoder, encoder_weights="imagenet", classes=feat, in_channels=6 if mode == "early" else 3)
         self.head = nn.Conv2d(feat * (2 if mode == "paired" else 1), 5, 1)
 
     def forward(self, pre, post):
         if self.mode == "paired":
             f = F.relu(self.unet(torch.cat([pre, post])))
             f = torch.cat(f.chunk(2), dim=1)
+        elif self.mode == "early":
+            f = F.relu(self.unet(torch.cat([pre, post], dim=1)))
         else:
             f = F.relu(self.unet(post))
         out = self.head(f)
@@ -169,7 +175,7 @@ def available_ram_gb():
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--name", required=True)
-    p.add_argument("--mode", choices=["paired", "post"], default="paired")
+    p.add_argument("--mode", choices=["post", "early", "paired"], default="post")
     p.add_argument("--encoder", default="resnet34")
     p.add_argument("--epochs", type=int, default=40)
     p.add_argument("--bs", type=int, default=4)
