@@ -1,0 +1,255 @@
+"""xView2-style full-image benchmark: Siamese U-Net (ResNet-34) on the original xBD images and target masks.
+
+Mirrors the single-model core of the 1st-place solution as simplified by Gerard et al. (arXiv 2401.17271):
+one ImageNet-pretrained U-Net applied to pre and post images with shared weights, decoder features
+concatenated, a 1x1 head with 5 outputs (building localization + 4 damage classes).
+Training on random 512 crops of the 1024 images; inference on full 1024 images.
+Split (comparable with Gerard et al.): train + tier3 minus 10% of pairs for checkpoint selection; report on the
+official test split, plus hold. Scoring follows DIUx-xView/xView2_scoring exactly.
+
+  uv run python src/seg_benchmark.py --name S_r34 --gpu 0 [--mode post] [--eval-test]
+"""
+import argparse
+import json
+import math
+import os
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+os.environ.setdefault("TORCH_HOME", str(ROOT / ".cache" / "torch"))
+# PyTorch 2.14 routes some ops to Triton kernels that need a C compiler this server lacks.
+os.environ.setdefault("TORCH_DISABLE_NATIVE_JIT", "1")
+
+import cv2  # noqa: E402
+import numpy as np  # noqa: E402
+import segmentation_models_pytorch as smp  # noqa: E402
+import torch  # noqa: E402
+import torch.nn as nn  # noqa: E402
+import torch.nn.functional as F  # noqa: E402
+from torch.utils.data import DataLoader, Dataset  # noqa: E402
+
+XBD = ROOT / "data" / "xbd"
+MEAN = np.array([0.485, 0.456, 0.406], np.float32) * 255
+STD = np.array([0.229, 0.224, 0.225], np.float32) * 255
+DMG_NAMES = ["no-damage", "minor-damage", "major-damage", "destroyed"]
+cv2.setNumThreads(1)
+
+
+def list_pairs(split):
+    return sorted((split, p.name[: -len("_pre_disaster.png")]) for p in (XBD / split / "images").glob("*_pre_disaster.png"))
+
+
+class Pairs(Dataset):
+    def __init__(self, items, crop=512, train=True):
+        self.items, self.crop, self.train = items, crop, train
+
+    def __len__(self):
+        return len(self.items)
+
+    def __getitem__(self, i):
+        split, pid = self.items[i]
+        load = lambda name, flag=cv2.IMREAD_COLOR: cv2.imread(str(XBD / split / name), flag)
+        pre = load(f"images/{pid}_pre_disaster.png")[:, :, ::-1]
+        post = load(f"images/{pid}_post_disaster.png")[:, :, ::-1]
+        loc = load(f"targets/{pid}_pre_disaster_target.png", cv2.IMREAD_UNCHANGED)
+        dmg = load(f"targets/{pid}_post_disaster_target.png", cv2.IMREAD_UNCHANGED)
+        if self.train:
+            rng = np.random.default_rng()
+            y, x = rng.integers(0, 1024 - self.crop + 1, 2)
+            sl = (slice(y, y + self.crop), slice(x, x + self.crop))
+            pre, post, loc, dmg = pre[sl], post[sl], loc[sl], dmg[sl]
+            k, flip = int(rng.integers(4)), rng.random() < 0.5
+            geo = lambda a: np.rot90(a[:, ::-1] if flip else a, k)
+            pre, post, loc, dmg = map(geo, (pre, post, loc, dmg))
+            jitter = lambda a: a.astype(np.float32) * rng.uniform(0.85, 1.15) + rng.uniform(-15, 15)
+            pre, post = jitter(pre), jitter(post)
+        norm = lambda a: torch.from_numpy(((np.asarray(a, np.float32) - MEAN) / STD).transpose(2, 0, 1).copy())
+        return norm(pre), norm(post), torch.from_numpy((np.asarray(loc) > 0).astype(np.float32)), \
+            torch.from_numpy(np.asarray(dmg).astype(np.int64)), pid
+
+
+class SiameseUNet(nn.Module):
+    """Shared U-Net on pre and post; mode 'post' sees only the post image (post-only benchmark)."""
+
+    def __init__(self, encoder="resnet34", feat=16, mode="paired"):
+        super().__init__()
+        self.mode = mode
+        self.unet = smp.Unet(encoder, encoder_weights="imagenet", classes=feat)
+        self.head = nn.Conv2d(feat * (2 if mode == "paired" else 1), 5, 1)
+
+    def forward(self, pre, post):
+        if self.mode == "paired":
+            f = F.relu(self.unet(torch.cat([pre, post])))
+            f = torch.cat(f.chunk(2), dim=1)
+        else:
+            f = F.relu(self.unet(post))
+        out = self.head(f)
+        return out[:, 0], out[:, 1:]  # localization logit, 4 damage logits
+
+
+def dice_loss(prob, target, eps=1.0):
+    inter = (prob * target).sum()
+    return 1 - (2 * inter + eps) / (prob.sum() + target.sum() + eps)
+
+
+def loss_fn(loc_logit, dmg_logit, loc_t, dmg_t, class_w):
+    l_loc = F.binary_cross_entropy_with_logits(loc_logit, loc_t) + dice_loss(torch.sigmoid(loc_logit), loc_t)
+    target = dmg_t - 1  # 0..3 on damage-labelled building pixels, -1 elsewhere (ignored)
+    l_ce = F.cross_entropy(dmg_logit, target.clamp(min=0), weight=class_w, reduction="none")
+    m = (target >= 0).float()
+    l_dmg = (l_ce * m).sum() / m.sum().clamp(min=1)
+    if m.sum() > 0:
+        p = torch.softmax(dmg_logit, 1)
+        onehot = F.one_hot(target.clamp(min=0), 4).permute(0, 3, 1, 2).float()
+        l_dmg = l_dmg + sum(dice_loss(p[:, c] * m, onehot[:, c] * m) for c in range(4)) / 4
+    return l_loc + l_dmg
+
+
+class XView2Score:
+    """Accumulates TP/FP/FN exactly as DIUx-xView/xView2_scoring/xview2_metrics.py."""
+
+    def __init__(self):
+        self.loc = np.zeros(3, np.int64)
+        self.dmg = np.zeros((4, 3), np.int64)
+
+    @staticmethod
+    def tpfpfn(pred, targ, c):
+        return np.array([((pred == c) & (targ == c)).sum(), ((pred == c) & (targ != c)).sum(),
+                         ((pred != c) & (targ == c)).sum()])
+
+    def add(self, loc_pred, dmg_pred, loc_t, dmg_t):
+        lp, lt = (loc_pred > 0).astype(np.uint8), (loc_t > 0).astype(np.uint8)
+        self.loc += self.tpfpfn(lp, lt, 1)
+        dp = dmg_pred * lp                      # damage only credited where a building is predicted
+        on = dmg_t > 0                          # damage scored only on target building pixels
+        for c in range(1, 5):
+            self.dmg[c - 1] += self.tpfpfn(dp[on], dmg_t[on], c)
+
+    @staticmethod
+    def f1(tp, fp, fn):
+        if tp == 0:
+            return 0.0
+        p, r = tp / (tp + fp), tp / (tp + fn)
+        return 2 * p * r / (p + r)
+
+    def result(self):
+        lf1 = self.f1(*self.loc)
+        f1s = [self.f1(*r) for r in self.dmg]
+        df1 = len(f1s) / sum((x + 1e-6) ** -1 for x in f1s)
+        return {"score": 0.3 * lf1 + 0.7 * df1, "loc_f1": lf1, "dmg_f1": df1,
+                **{n: f for n, f in zip(DMG_NAMES, f1s)}}
+
+
+@torch.no_grad()
+def evaluate(model, items, device, workers, tta=False):
+    model.eval()
+    dl = DataLoader(Pairs(items, train=False), batch_size=2, num_workers=workers)
+    sc = XView2Score()
+    for pre, post, loc_t, dmg_t, _ in dl:
+        pre, post = pre.to(device), post.to(device)
+        loc_logit, dmg_logit = model(pre, post)
+        if tta:  # average over horizontal flip
+            l2, d2 = model(pre.flip(-1), post.flip(-1))
+            loc_logit = (loc_logit + l2.flip(-1)) / 2
+            dmg_logit = (dmg_logit.softmax(1) + d2.flip(-1).softmax(1)) / 2
+        lp = (torch.sigmoid(loc_logit) > 0.5).cpu().numpy()
+        dp = (dmg_logit.argmax(1) + 1).cpu().numpy()
+        for b in range(len(lp)):
+            sc.add(lp[b], dp[b], loc_t[b].numpy(), dmg_t[b].numpy())
+    model.train()
+    return sc.result()
+
+
+def available_ram_gb():
+    with open("/proc/meminfo") as f:
+        return next(int(l.split()[1]) for l in f if l.startswith("MemAvailable")) / 2**20
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--name", required=True)
+    p.add_argument("--mode", choices=["paired", "post"], default="paired")
+    p.add_argument("--encoder", default="resnet34")
+    p.add_argument("--epochs", type=int, default=40)
+    p.add_argument("--bs", type=int, default=4)
+    p.add_argument("--crop", type=int, default=512)
+    p.add_argument("--lr", type=float, default=2e-4)
+    p.add_argument("--workers", type=int, default=2)
+    p.add_argument("--eval-every", type=int, default=2)
+    p.add_argument("--max-steps-per-epoch", type=int, default=0, help="0 = one pass over training pairs")
+    p.add_argument("--gpu", type=int, default=0)
+    p.add_argument("--gpu-mem-frac", type=float, default=0.6)
+    p.add_argument("--min-free-ram-gb", type=float, default=2.0)
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--eval-test", action="store_true")
+    a = p.parse_args()
+
+    torch.manual_seed(a.seed)
+    out = ROOT / "runs" / a.name
+    out.mkdir(parents=True, exist_ok=True)
+    pool = list_pairs("train") + list_pairs("tier3")
+    rng = np.random.default_rng(a.seed)
+    val_idx = set(rng.choice(len(pool), int(0.1 * len(pool)), replace=False).tolist())
+    train_items = [x for i, x in enumerate(pool) if i not in val_idx]
+    val_items = [x for i, x in enumerate(pool) if i in val_idx]
+
+    device = torch.device(f"cuda:{a.gpu}")
+    torch.cuda.set_per_process_memory_fraction(a.gpu_mem_frac, device)
+    torch.backends.cudnn.benchmark = True
+    model = SiameseUNet(a.encoder, mode=a.mode).to(device)
+    # inverse class frequency over damage-labelled buildings (audit counts), normalised to mean 1
+    counts = np.array([313033, 36860, 29904, 31560], np.float64)
+    class_w = torch.tensor(counts.sum() / (4 * counts), dtype=torch.float32, device=device)
+    opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
+    dl = DataLoader(Pairs(train_items, a.crop, True), batch_size=a.bs, shuffle=True, num_workers=a.workers,
+                    drop_last=True, pin_memory=True, persistent_workers=True)
+    steps_per_epoch = a.max_steps_per_epoch or len(dl)
+    total = a.epochs * steps_per_epoch
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1, (s + 1) / 500) * 0.5 * (1 + math.cos(math.pi * s / total)))
+    (out / "config.json").write_text(json.dumps({**vars(a), "n_train": len(train_items), "n_val": len(val_items)}, indent=2))
+    print(f"train {len(train_items)} pairs | val {len(val_items)} | {steps_per_epoch} steps/epoch", flush=True)
+
+    best = -1.0
+    with open(out / "log.jsonl", "a") as log:
+        for ep in range(a.epochs):
+            t0, tot, n = time.time(), 0.0, 0
+            for step, (pre, post, loc_t, dmg_t, _) in enumerate(dl):
+                if step >= steps_per_epoch:
+                    break
+                pre, post = pre.to(device, non_blocking=True), post.to(device, non_blocking=True)
+                loc_t, dmg_t = loc_t.to(device, non_blocking=True), dmg_t.to(device, non_blocking=True)
+                loss = loss_fn(*model(pre, post), loc_t, dmg_t, class_w)
+                opt.zero_grad(set_to_none=True)
+                loss.backward()
+                opt.step()
+                sched.step()
+                tot, n = tot + loss.item(), n + 1
+                if step % 200 == 0 and available_ram_gb() < a.min_free_ram_gb:
+                    raise RuntimeError("host RAM low, stopping to protect the server")
+            rec = {"epoch": ep, "loss": round(tot / max(n, 1), 4), "train_min": round((time.time() - t0) / 60, 1),
+                   "gpu_peak_gb": round(torch.cuda.max_memory_allocated(device) / 2**30, 2),
+                   "ram_avail_gb": round(available_ram_gb(), 1)}
+            if (ep + 1) % a.eval_every == 0 or ep == a.epochs - 1:
+                r = evaluate(model, val_items, device, a.workers)
+                rec["val"] = {k: round(v, 4) for k, v in r.items()}
+                if r["score"] > best:
+                    best = r["score"]
+                    torch.save({"model": model.state_dict(), "epoch": ep, "args": vars(a)}, out / "best.pt")
+            print(json.dumps(rec), flush=True)
+            log.write(json.dumps(rec) + "\n")
+            log.flush()
+
+    if a.eval_test:
+        model.load_state_dict(torch.load(out / "best.pt", map_location=device)["model"])
+        res = {}
+        for split in ("test", "hold"):
+            res[split] = evaluate(model, list_pairs(split), device, a.workers)
+            res[split + "_tta"] = evaluate(model, list_pairs(split), device, a.workers, tta=True)
+            print(split, json.dumps({k: round(v, 4) for k, v in res[split].items()}), flush=True)
+            print(split + "_tta", json.dumps({k: round(v, 4) for k, v in res[split + "_tta"].items()}), flush=True)
+        (out / "test_metrics.json").write_text(json.dumps(res, indent=2))
+
+
+if __name__ == "__main__":
+    main()
