@@ -58,3 +58,21 @@ Metrics are Ultralytics instance-level precision/recall/mAP at IoU 0.5.
 
 Both are weak on unseen dense events. Pending: building-level recall and pixel F1 against xBD footprints on the
 unseen test fold, and a larger model (YOLO26s) within the memory cap.
+
+## 5. Full-image benchmark (xView2 protocol), post-only U-Net
+
+U-Net ResNet-34 (ImageNet) on the original 1024 post images and official target masks; trained on random 512
+crops of train + tier3 (8,252 pairs, 10% held out for checkpoint selection), batch 4, AdamW 2e-4 cosine, 40 epochs,
+loss = BCE + Dice (buildings) + weighted CE + Dice over all 4 damage classes. Official xView2 scoring.
+Best checkpoint: epoch 29 (val score 0.40). Run: S_r34_post.
+
+| Split | Score | Loc F1 | Damage F1 | No-damage | Minor | Major | Destroyed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| test | 0.347 | 0.649 | 0.217 | 0.529 | 0.132 | 0.142 | 0.522 |
+| test + flip TTA | 0.347 | 0.648 | 0.218 | 0.529 | 0.133 | 0.142 | 0.525 |
+| hold | 0.369 | 0.651 | 0.248 | 0.549 | 0.157 | 0.163 | 0.564 |
+| hold + flip TTA | 0.371 | 0.650 | 0.251 | 0.550 | 0.157 | 0.168 | 0.564 |
+
+Published on test (pre + post): 1st-place ensemble 0.804 (loc 0.862, dmg 0.779); 1st-place single ResNet-34
+0.770 (loc 0.854, dmg 0.734); Gerard et al. simplified baseline 0.73. Post-only cannot localize destroyed
+buildings from rubble and cannot see flood damage under intact roofs; minor/major stay low.
