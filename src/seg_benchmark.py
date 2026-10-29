@@ -171,6 +171,16 @@ def evaluate(model, items, device, workers, tta=False):
     return sc.result()
 
 
+def provenance() -> dict:
+    """Code version and exact command of this run, so every result can be traced and reproduced."""
+    import subprocess
+    import sys
+    from datetime import datetime, timezone
+    git = lambda *a: subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True, text=True).stdout.strip()
+    return {"git_commit": git("rev-parse", "HEAD"), "git_dirty_src": bool(git("status", "--porcelain", "src")),
+            "command": " ".join(sys.argv), "started_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")}
+
+
 def available_ram_gb():
     with open("/proc/meminfo") as f:
         return next(int(l.split()[1]) for l in f if l.startswith("MemAvailable")) / 2**20
@@ -239,7 +249,7 @@ def main():
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1, (s + 1) / 500) * decay(s))
     if main_proc:
         (out / "config.json").write_text(json.dumps(
-            {**vars(a), "world_size": world, "n_train": len(train_items), "n_val": len(val_items)}, indent=2))
+            {**vars(a), **provenance(), "world_size": world, "n_train": len(train_items), "n_val": len(val_items)}, indent=2))
         print(f"train {len(train_items)} pairs | val {len(val_items)} | {steps_per_epoch} steps/epoch | "
               f"{world} GPU(s), global batch {a.bs}", flush=True)
 

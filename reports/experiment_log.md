@@ -1,0 +1,89 @@
+# Experiment log
+
+One entry per experiment, newest last: why it was run, what changed, the result, and the decision it led to.
+Numbers come from the run folders (`runs/<name>/`); `reports/experiments_table.md` is the auto-generated
+summary (`uv run python src/experiments.py`); `reports/results.md` holds the result tables.
+All runs on EnviroSense (2x Tesla P40, FP32), GPU memory capped at 60% per process unless noted.
+Runs from 2026-10-29 onward also record their git commit and exact command in `config.json`.
+
+## Data preparation (2026-10-25/26)
+
+- **D1 Download and verification.** xBD challenge release (train, tier3, test, hold) and geotransforms; all SHA1
+  hashes match (`configs/xbd_sha1.txt`). 11,034 pairs, 425,368 buildings.
+- **D2 Audit** (`reports/audit_xbd.md`). Train/test/hold share the same 10 events; tier3 has 9 other events;
+  14,011 un-classified buildings; label lng_lat and geotransforms disagree by about 9 m (unresolved).
+- **D3 Event-grouped 5-fold split** (`configs/pair_splits.csv`, `src/make_splits.py`). Whole events per fold,
+  co-located events grouped; class balance across folds is limited by event heterogeneity.
+- **D4 Crop extraction** (`src/build_crops.py`). Wide 128 px pre/post/mask crops for all buildings; tighter crops
+  derived at load time. Verified against an independent rasterisation (median IoU 0.92, residual from 128 px mask resolution).
+- **D5 Tier3 target masks** (`src/make_targets.py`). Rasterised to the official format; 99.98% pixel agreement
+  with the official train targets.
+- **D6 YOLO datasets** (`src/make_yolo_tiles.py`). 1024 tiles cut into four 512 tiles at native resolution.
+
+## Crop classifiers (models A and B)
+
+### E01 smoke_overfit_A (2026-10-26)
+- Why: prove the training loop can learn at all.
+- Setup: A (post-only ResNet-18), 2,000 buildings, no augmentation, 12 short epochs.
+- Result: train loss 0.71 -> 0.0005. Passed. Run folder deleted after the check.
+
+### E02 smoke_speed_B (2026-10-26)
+- Why: random reads on the VM disk gave only 27-75 crops/s.
+- Change: chunked training stream (contiguous chunks read sequentially, class-balanced sampling in RAM).
+- Result: 91 -> 368 samples/s for B after drawing at least 0.5 samples per buffered row. Kept.
+
+### E03 A_r18_dev, B_r18_dev (2026-10-26)
+- Why: first real comparison of A vs B on unseen events.
+- Setup: ResNet-18, crop 2x side (min 48) -> 96 px + mask, balance 0.5, 10 x 100k samples; test fold 3 untouched,
+  checkpoint selection on event fold 4 (matthew, mexico-earthquake, portugal).
+- Result: val macro-F1 A 0.359, B 0.364; val jumped 0.27-0.36 between epochs.
+- Decision: selecting checkpoints on an unseen-event fold is too noisy; switch to held-out pairs of the
+  training events (`--val-mode pairs`). Superseded.
+
+### E04 A_r18_official, B_r18_official (2026-10-26)
+- Why: sanity check that the pipeline is sound, on the official splits (same events in train and test).
+- Result (hold macro-F1): A 0.725, B 0.759. In the published xBD range. Pipeline confirmed.
+
+### E05 A_r18_f3_s0, B_r18_f3_s0 (2026-10-27)
+- Why: unseen-event generalisation with sound checkpoint selection.
+- Result (test fold 3, 7 unseen events, macro-F1): A 0.492, B 0.512; minor/major collapse (0.15-0.24), destroyed holds.
+- Decision: about 0.2 macro-F1 is lost on unseen events; B ahead of A in both protocols (single seed).
+
+## YOLO-seg
+
+### E06 Y_building_s, Y_damage_s (2026-10-27)
+- Setup: YOLO26s-seg on full 1024 tiles, batch 4.
+- Result: stopped by us at 23.7 / 18.7 GB GPU memory with internal OOM retries (dense tiles up to 2,295 objects).
+- Decision: 512 tiles, nano model, 60% memory cap, 10% of empty training tiles.
+
+### E07 Y_building_n512, Y_damage_n512 (2026-10-27/28)
+- First attempt crashed at step 474: PyTorch 2.14 routed a bmm op to Triton, which needs a C compiler the server
+  lacks. Fix: `TORCH_DISABLE_NATIVE_JIT=1` in all training scripts.
+- Result (val = event fold 4, best epoch 15): building finder box mAP50 0.242 (recall 0.27); direct damage
+  model box mAP50 0.065. Both weak on dense unseen events.
+- Decision: keep the damage classifiers as the core; building-finder evaluation against xBD footprints pending.
+
+## Full-image benchmark (xView2 protocol, official scoring)
+
+### E08 S_r34_paired (2026-10-28)
+- Setup: Siamese U-Net ResNet-34 (pre + post), alongside E09 on the other GPU.
+- Result: stopped after about 1 epoch at the user's request (start with one simple model). Run folder deleted.
+
+### E09 S_r34_post (2026-10-28)
+- Why: first full-image benchmark with one model, post image only.
+- Setup: U-Net ResNet-34, random 512 crops of train + tier3 (8,252 pairs, 916 for selection), batch 4, AdamW 2e-4
+  cosine, 40 epochs, loss BCE + Dice (buildings) + weighted CE + Dice over all 4 damage classes.
+  A first launch was stopped after about 2 epochs (all processes cleared) and restarted from scratch.
+- Result: best val 0.40 (epoch 29). Test 0.347 (loc 0.649, damage 0.217); hold 0.369. Published pre+post: 0.77.
+- Findings: misses destroyed buildings (rubble is not visibly a building) and flood damage under intact roofs;
+  minor/major about 0.15.
+
+### E10 S_ddp_smoke (2026-10-28)
+- Why: check two-GPU training before a full run. Result: 30 steps on both GPUs, passed.
+
+### E11 S_r34_post_const (2026-10-28/29, in progress)
+- Why: user saw slow loss descent; test a constant learning rate, plus Dice only on classes present in a batch.
+- Setup: as E09 but constant LR 2e-4 after warm-up, `--dice present`, both GPUs (2 x batch 2, synced BatchNorm).
+- Result so far: training loss much lower (1.58 at epoch 30 vs 2.14) but validation worse (best 0.31 at epoch 32
+  vs 0.40); destroyed F1 reached 0.39 at epoch 6, then collapsed. Two GPUs only about 13% faster (small per-GPU batch).
+- Interim conclusion: lower training loss did not mean better generalisation.

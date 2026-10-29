@@ -67,6 +67,16 @@ def parse():
     return p.parse_args()
 
 
+def provenance() -> dict:
+    """Code version and exact command of this run, so every result can be traced and reproduced."""
+    import subprocess
+    import sys
+    from datetime import datetime, timezone
+    git = lambda *a: subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True, text=True).stdout.strip()
+    return {"git_commit": git("rev-parse", "HEAD"), "git_dirty_src": bool(git("status", "--porcelain", "src")),
+            "command": " ".join(sys.argv), "started_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")}
+
+
 def available_ram_gb() -> float:
     with open("/proc/meminfo") as f:
         return next(int(l.split()[1]) for l in f if l.startswith("MemAvailable")) / 2**20
@@ -159,7 +169,7 @@ def main():
         cw = torch.as_tensor((counts.sum() / (4 * counts)) ** a.loss_weight_power, dtype=torch.float32, device=device)
 
     (out / "config.json").write_text(json.dumps(
-        {**vars(a), "n_train": len(train_rows), "n_val": len(val_rows), "n_test": len(test_rows),
+        {**vars(a), **provenance(), "n_train": len(train_rows), "n_val": len(val_rows), "n_test": len(test_rows),
          "train_class_counts": dict(zip(CLASS_NAMES, counts.tolist()))}, indent=2))
     print(f"train {len(train_rows)} | val {len(val_rows)} | test {len(test_rows)} | train classes {counts.tolist()}", flush=True)
 
