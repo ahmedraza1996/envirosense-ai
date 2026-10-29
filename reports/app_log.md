@@ -10,7 +10,7 @@ Changes to the damage-assessment app (`app/`), newest last. Model experiments ar
 - `engines.py`: the crop classifiers (`clf_B` = B_r18_official, `clf_A` = A_r18_official) and full-image U-Nets
   (`unet_post` = S_r34_post; `unet_early` = S_r34_early, listed once its run has test results). CPU inference with
   2 torch threads and one inference at a time, so it never competes with training for the GPUs.
-- `scenes.py`: catalogue of the 933 hold-split scenes with buildings (true class counts, dates, pixel size, centre).
+- `scenes.py`: catalogue of the 763 hold-split scenes that contain buildings (of 933 hold pairs) (true class counts, dates, pixel size, centre).
 - `zones.py`: summary (counts, coverage, needs-review, severe share, check against xBD labels) and priority zones
   (DBSCAN over major/destroyed centroids, 30 m, min 3; priority = 3·destroyed + 2·major + 0.5·minor; isolated severe
   buildings kept).
