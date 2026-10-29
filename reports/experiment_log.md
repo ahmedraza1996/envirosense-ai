@@ -74,7 +74,7 @@ Runs from 2026-10-29 onward also record their git commit and exact command in `c
 - Setup: U-Net ResNet-34, random 512 crops of train + tier3 (8,252 pairs, 916 for selection), batch 4, AdamW 2e-4
   cosine, 40 epochs, loss BCE + Dice (buildings) + weighted CE + Dice over all 4 damage classes.
   A first launch was stopped after about 2 epochs (all processes cleared) and restarted from scratch.
-- Result: best val 0.40 (epoch 29). Test 0.347 (loc 0.649, damage 0.217); hold 0.369. Published pre+post: 0.77.
+- Result: best val 0.40 (epoch 30; epochs counted from 1 throughout this log). Test 0.347 (loc 0.649, damage 0.217); hold 0.369. Published pre+post: 0.77.
 - Findings: misses destroyed buildings (rubble is not visibly a building) and flood damage under intact roofs;
   minor/major about 0.15.
 
