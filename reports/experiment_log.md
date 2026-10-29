@@ -81,12 +81,15 @@ Runs from 2026-10-29 onward also record their git commit and exact command in `c
 ### E10 S_ddp_smoke (2026-10-28)
 - Why: check two-GPU training before a full run. Result: 30 steps on both GPUs, passed.
 
-### E11 S_r34_post_const (2026-10-28/29, in progress)
+### E11 S_r34_post_const (2026-10-28/29)
 - Why: user saw slow loss descent; test a constant learning rate, plus Dice only on classes present in a batch.
 - Setup: as E09 but constant LR 2e-4 after warm-up, `--dice present`, both GPUs (2 x batch 2, synced BatchNorm).
 - Result so far: training loss much lower (1.58 at epoch 30 vs 2.14) but validation worse (best 0.31 at epoch 32
   vs 0.40); destroyed F1 reached 0.39 at epoch 6, then collapsed. Two GPUs only about 13% faster (small per-GPU batch).
-- Interim conclusion: lower training loss did not mean better generalisation.
+- Final (best checkpoint, epoch 32): test 0.244 (loc 0.623, damage 0.081; destroyed 0.03), hold 0.239.
+  E09 scored test 0.347 / hold 0.369 with the same model and data.
+- Conclusion: lower training loss did not mean better generalisation; without learning-rate decay the model never
+  settled and destroyed-building recognition collapsed. Keep the cosine schedule (E09 recipe) as the default.
 
 ### E12 S_r34_early (queued 2026-10-29, starts after E11)
 - Why: step 4 of the training plan; measure what the before image adds at full-image level.
