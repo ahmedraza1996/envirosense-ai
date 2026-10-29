@@ -91,9 +91,30 @@ Runs from 2026-10-29 onward also record their git commit and exact command in `c
 - Conclusion: lower training loss did not mean better generalisation; without learning-rate decay the model never
   settled and destroyed-building recognition collapsed. Keep the cosine schedule (E09 recipe) as the default.
 
-### E12 S_r34_early (queued 2026-10-29, starts after E11)
+### E12 S_r34_early (2026-10-29)
 - Why: step 4 of the training plan; measure what the before image adds at full-image level.
 - Setup: identical to E09 (cosine LR 2e-4, Dice over all classes, batch 4, 40 epochs) except the input:
   pre and post stacked as 6 channels into one U-Net (early fusion). Two GPUs (2 x 2, synced BatchNorm).
   E09's recipe chosen over E11's because E11 validated worse.
 - Expected: better localization of destroyed buildings (visible in the pre image) and better minor/major.
+- Result: test 0.297 (loc 0.657, damage 0.142; no 0.36, minor 0.06, major 0.21, destroyed 0.41); hold 0.318.
+  Below E09 post-only (test 0.347, damage 0.217): localisation about equal, damage worse except major (0.21 vs 0.14).
+- Differences from E09: the input, and two GPUs (2 x 2) instead of one (batch 4). The second is a confound.
+
+### E12b alignment analysis (2026-10-29, evaluation only, `src/eval_aligned.py`, `src/align.py`)
+- Why: the app's upload work showed xBD pre/post images are misregistered; early fusion stacks pixels, so a shifted
+  pre image could add noise rather than information.
+- Measured (phase correlation on smoothed, halved images): a reliable shift on 876 of 933 test pairs, median 3.4 px,
+  90th percentile 9.3 px, max 40 px (hold: median 3.7, 90th 10.4). Pre and post label polygons share one geometry.
+- Test-time co-registration, test score: E12 0.297 -> 0.266 moving pre onto post, 0.290 moving post onto pre;
+  E09 0.347 -> 0.348 moving post onto pre. Files: runs/S_r34_*/aligned_metrics.json, runs/S_r34_early/pair_shifts.json.
+- Conclusion: misregistration is real but small next to building size (20-40 px) and the models learned to tolerate it;
+  it does not explain E12 < E09. Remaining explanation: the 6-channel first layer is initialised by repeating the
+  ImageNet filters, so the network starts from a blend of both images and the difference signal is weak.
+
+### E13 S_r34_paired (started 2026-10-29)
+- Why: Siamese U-Net (the design of the xView2 winners): the same pretrained 3-channel U-Net runs on pre and post
+  separately, features concatenated before the head, so pretrained weights stay intact and the difference survives.
+- Setup: identical to E12 (2 GPUs x batch 2, synced BatchNorm, cosine LR 2e-4, Dice over all classes, 40 epochs)
+  except the fusion, so E13 vs E12 isolates early vs late fusion. `scripts/next_siamese.sh`.
+- Expected: damage F1 above E12 and E09. If E13 also falls below E09, rerun E09 on two GPUs to rule out the setup.
