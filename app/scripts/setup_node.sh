@@ -1,7 +1,7 @@
 #!/bin/sh
 # User-space Node.js (no sudo) inside the project: .cache/node. Latest v22 LTS, checksum-verified.
 set -eu
-root="$(cd "$(dirname "$0")/.." && pwd)"
+root="$(cd "$(dirname "$0")/../.." && pwd)"  # project root (the AI repo checkout)
 dest="$root/.cache/node"
 ver=$(curl -fsSL https://nodejs.org/dist/index.json | python3 -c "import json,sys; print(next(r[\"version\"] for r in json.load(sys.stdin) if r[\"version\"].startswith(\"v22.\")))")
 file="node-$ver-linux-x64.tar.gz"

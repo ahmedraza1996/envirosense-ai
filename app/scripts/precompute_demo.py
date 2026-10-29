@@ -1,7 +1,7 @@
 """Pre-assess a set of hold scenes for each model so the demo is instant (results cached in runs/app/assessments).
 
 Picks the most damaged scenes per disaster (up to --per-disaster each). CPU only, 2 torch threads.
-  uv run python scripts/precompute_demo.py [--models clf_B unet_post] [--per-disaster 2]
+  uv run python app/scripts/precompute_demo.py [--models clf_B unet_post] [--per-disaster 2]
 """
 import argparse
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 
 os.environ.setdefault("APP_TORCH_THREADS", "2")
 os.environ["CUDA_VISIBLE_DEVICES"] = ""
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from app.api import service  # noqa: E402
 from app.api.scenes import catalogue  # noqa: E402

@@ -33,8 +33,8 @@ building inspector (before/after crops, probability bars, review status, xBD lab
 - Zones (synthetic clusters + isolated building) and every API route tested (pytest, 8 tests passing).
 - `tsc --noEmit` and `vite build` pass.
 
-**Run:** `scripts/app.sh` (uvicorn on 127.0.0.1:8000), then on the Mac `ssh -N -L 8000:127.0.0.1:8000 EnviroSense`
-and open http://localhost:8000. Queued after E12 by `scripts/next_app.sh` (pre-computes demo scenes first).
+**Run:** `app/scripts/app.sh` (uvicorn on 127.0.0.1:8000), then on the Mac `ssh -N -L 8000:127.0.0.1:8000 EnviroSense`
+and open http://localhost:8000. Queued after E12 by `app/scripts/next_app.sh` (pre-computes demo scenes first).
 
 **Known limits:** probabilities are uncalibrated; the review threshold (0.6) is a placeholder; demo scenes come from
 xBD hold tiles (unseen tiles, but the same events as training); no report export, review queue, routing or agents yet.
