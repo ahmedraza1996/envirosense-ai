@@ -39,6 +39,47 @@ def select_rows(idx: pd.DataFrame, folds, exclude_tier3: bool = False) -> np.nda
     return idx.row[keep].to_numpy()
 
 
+def crop_box(side: float, win: float, cfg: CropConfig, store: int, rng=None):
+    """Crop box (in stored pixels) shared by pre and post. With rng: training jitter imitating imperfect footprints."""
+    k = min(max(cfg.context * side, cfg.floor) / win * store, store)
+    cx = cy = store / 2
+    if rng is not None:
+        k = min(k * rng.uniform(0.9, 1.1), store)
+        cx += rng.uniform(-0.05, 0.05) * k
+        cy += rng.uniform(-0.05, 0.05) * k
+    x0 = int(round(np.clip(cx - k / 2, 0, store - k)))
+    y0 = int(round(np.clip(cy - k / 2, 0, store - k)))
+    return x0, y0, int(round(k))
+
+
+def prep_image(img, x0, y0, k, cfg: CropConfig, flip=False, rot=0, rng=None, is_mask=False):
+    """Cut the box, resize to cfg.size, normalise. With rng: photometric jitter (lighting differs between dates)."""
+    out = cv2.resize(np.ascontiguousarray(img[y0:y0 + k, x0:x0 + k]), (cfg.size, cfg.size),
+                     interpolation=cv2.INTER_NEAREST if is_mask else cv2.INTER_LINEAR)
+    if flip:
+        out = out[:, ::-1]
+    out = np.rot90(out, rot)
+    if is_mask:
+        return out.astype(np.float32)[None]
+    out = out.astype(np.float32)
+    if rng is not None:
+        out = out * rng.uniform(0.8, 1.2) + rng.uniform(-20, 20)
+    return ((out - MEAN) / STD).transpose(2, 0, 1)
+
+
+def model_input(post_img, pre_img, mask_img, side, win, cfg: CropConfig, store: int, paired: bool) -> dict:
+    """Evaluation-time model input for one stored crop (128 px wide window): the same path as CropDataset(train=False).
+    Used by the app so it runs exactly the preprocessing behind the reported results."""
+    x0, y0, k = crop_box(side, win, cfg, store)
+    post = prep_image(post_img, x0, y0, k, cfg)
+    m = prep_image(mask_img, x0, y0, k, cfg, is_mask=True) if cfg.use_mask else None
+    out = {"post": torch.from_numpy(np.concatenate([post, m]) if m is not None else post.copy())}
+    if paired:
+        pre = prep_image(pre_img, x0, y0, k, cfg)
+        out["pre"] = torch.from_numpy(np.concatenate([pre, m]) if m is not None else pre.copy())
+    return out
+
+
 class CropDataset(Dataset):
     def __init__(self, idx: pd.DataFrame, rows: np.ndarray, cfg: CropConfig, paired: bool, train: bool):
         self.rows, self.cfg, self.paired, self.train = rows, cfg, paired, train
@@ -57,30 +98,10 @@ class CropDataset(Dataset):
         return self._arr
 
     def _geometry(self, r, rng):
-        """Crop box (in stored pixels) shared by pre and post."""
-        k = max(self.cfg.context * self.side[r], self.cfg.floor) / self.win[r] * self.store
-        k = min(k, self.store)
-        cx = cy = self.store / 2
-        if self.train:  # small scale and position jitter, imitating imperfect footprints
-            k = min(k * rng.uniform(0.9, 1.1), self.store)
-            cx += rng.uniform(-0.05, 0.05) * k
-            cy += rng.uniform(-0.05, 0.05) * k
-        x0 = int(round(np.clip(cx - k / 2, 0, self.store - k)))
-        y0 = int(round(np.clip(cy - k / 2, 0, self.store - k)))
-        return x0, y0, int(round(k))
+        return crop_box(self.side[r], self.win[r], self.cfg, self.store, rng if self.train else None)
 
     def _prep(self, img, x0, y0, k, flip, rot, rng, is_mask=False):
-        out = cv2.resize(np.ascontiguousarray(img[y0:y0 + k, x0:x0 + k]), (self.cfg.size, self.cfg.size),
-                         interpolation=cv2.INTER_NEAREST if is_mask else cv2.INTER_LINEAR)
-        if flip:
-            out = out[:, ::-1]
-        out = np.rot90(out, rot)
-        if is_mask:
-            return out.astype(np.float32)[None]
-        out = out.astype(np.float32)
-        if self.train:  # independent photometric jitter per image (lighting differs between dates)
-            out = out * rng.uniform(0.8, 1.2) + rng.uniform(-20, 20)
-        return ((out - MEAN) / STD).transpose(2, 0, 1)
+        return prep_image(img, x0, y0, k, self.cfg, flip, rot, rng if self.train else None, is_mask)
 
     def make_item(self, r, post_img, pre_img, mask_img, rng=None):
         rng = rng if rng is not None else (np.random.default_rng() if self.train else None)
