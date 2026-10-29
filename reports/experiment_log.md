@@ -87,3 +87,10 @@ Runs from 2026-10-29 onward also record their git commit and exact command in `c
 - Result so far: training loss much lower (1.58 at epoch 30 vs 2.14) but validation worse (best 0.31 at epoch 32
   vs 0.40); destroyed F1 reached 0.39 at epoch 6, then collapsed. Two GPUs only about 13% faster (small per-GPU batch).
 - Interim conclusion: lower training loss did not mean better generalisation.
+
+### E12 S_r34_early (queued 2026-10-29, starts after E11)
+- Why: step 4 of the training plan; measure what the before image adds at full-image level.
+- Setup: identical to E09 (cosine LR 2e-4, Dice over all classes, batch 4, 40 epochs) except the input:
+  pre and post stacked as 6 channels into one U-Net (early fusion). Two GPUs (2 x 2, synced BatchNorm).
+  E09's recipe chosen over E11's because E11 validated worse.
+- Expected: better localization of destroyed buildings (visible in the pre image) and better minor/major.
