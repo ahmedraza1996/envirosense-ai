@@ -112,9 +112,16 @@ Runs from 2026-10-29 onward also record their git commit and exact command in `c
   it does not explain E12 < E09. Remaining explanation: the 6-channel first layer is initialised by repeating the
   ImageNet filters, so the network starts from a blend of both images and the difference signal is weak.
 
-### E13 S_r34_paired (started 2026-10-29)
+### E13 S_r34_paired (2026-10-29/30)
 - Why: Siamese U-Net (the design of the xView2 winners): the same pretrained 3-channel U-Net runs on pre and post
   separately, features concatenated before the head, so pretrained weights stay intact and the difference survives.
 - Setup: identical to E12 (2 GPUs x batch 2, synced BatchNorm, cosine LR 2e-4, Dice over all classes, 40 epochs)
   except the fusion, so E13 vs E12 isolates early vs late fusion. `scripts/next_siamese.sh`.
 - Expected: damage F1 above E12 and E09. If E13 also falls below E09, rerun E09 on two GPUs to rule out the setup.
+- Result: test 0.526 (loc 0.775, damage 0.420; no 0.68, minor 0.22, major 0.50, destroyed 0.62); hold 0.568.
+  Flip TTA adds nothing (0.527). Best validation 0.574 at the last epoch (40): still improving when training stopped.
+  Peak GPU memory 9.3 GB per GPU, about 14 min per epoch, 9.5 h in total.
+- Compared with E12 (identical setup, early fusion): test 0.297 -> 0.526; damage F1 0.14 -> 0.42; localisation 0.66 -> 0.77.
+  Compared with E09 (post-only): 0.347 -> 0.526. Published xView2 winners: about 0.77 (ensembles, larger encoders).
+- Conclusion: late (Siamese) fusion is the right design: the before image now helps both localisation and damage.
+  The two-GPU setup is not a problem (E13 used it), so the planned E09 rerun is no longer needed.
