@@ -125,3 +125,15 @@ Runs from 2026-10-29 onward also record their git commit and exact command in `c
   Compared with E09 (post-only): 0.347 -> 0.526. Published xView2 winners: about 0.77 (ensembles, larger encoders).
 - Conclusion: late (Siamese) fusion is the right design: the before image now helps both localisation and damage.
   The two-GPU setup is not a problem (E13 used it), so the planned E09 rerun is no longer needed.
+
+### E14 S_r34_paired_ext (started 2026-10-30)
+- Why: E13's validation score was still rising at its last epoch (0.5735 at epoch 40, learning rate already 0), so the
+  40-epoch budget, not the model, was the limit. Continue training rather than restart: E13's 40 epochs are kept.
+- Setup: resume from runs/S_r34_paired/last.pt (epoch 40: weights and Adam moments), 40 more epochs = 80 in total.
+  New 500-step warm-up and cosine cycle from lr 1e-4 to 0 (1e-4 is what a single 80-epoch cosine would have at epoch 40;
+  E13 started at 2e-4). Everything else as E13: two GPUs x batch 2, synced BatchNorm, Dice over all classes,
+  same validation pairs (seed 0). Log epochs continue from 41. `scripts/next_siamese_ext.sh`, new `--resume` option in src/seg_benchmark.py.
+- Expected: validation above 0.574 and test above 0.526, mostly from minor and major damage (0.28 / 0.51 at epoch 40).
+  A drop right after the restart is normal (the learning rate jumps from 0 to 1e-4) and should recover within a few epochs.
+- If the gain is small, the next lever is the model (ResNet-50 encoder, class weights), not more epochs.
+

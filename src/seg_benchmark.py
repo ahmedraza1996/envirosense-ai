@@ -206,6 +206,8 @@ def main():
     p.add_argument("--min-free-ram-gb", type=float, default=2.0)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--eval-test", action="store_true")
+    p.add_argument("--resume", default="", help="last.pt of an earlier run: continue from its weights and optimizer state; "
+                   "--epochs then counts the additional epochs, with a fresh warm-up and cosine cycle starting at --lr")
     a = p.parse_args()
 
     # Multi-GPU: launched with torchrun, one process per GPU; --bs is the global batch, split across GPUs.
@@ -234,11 +236,22 @@ def main():
     if distributed:  # BatchNorm statistics over the global batch, so results match single-GPU training
         net = nn.SyncBatchNorm.convert_sync_batchnorm(net)
     net = net.to(device)
+    start_epoch, resume_ck = 0, None
+    if a.resume:
+        resume_ck = torch.load(ROOT / a.resume, map_location=device, weights_only=False)
+        net.load_state_dict(resume_ck["model"])
+        start_epoch = resume_ck["epoch"] + 1
     model = torch.nn.parallel.DistributedDataParallel(net, device_ids=[gpu]) if distributed else net
     # inverse class frequency over damage-labelled buildings (audit counts), normalised to mean 1
     counts = np.array([313033, 36860, 29904, 31560], np.float64)
     class_w = torch.tensor(counts.sum() / (4 * counts), dtype=torch.float32, device=device)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
+    if resume_ck is not None:
+        opt.load_state_dict(resume_ck["opt"])   # moments only: the old cycle ended at lr 0, so set the new cycle's lr explicitly
+        for g in opt.param_groups:
+            g["lr"] = a.lr
+            g.pop("initial_lr", None)
+        del resume_ck
     train_ds = Pairs(train_items, a.crop, True)
     sampler = torch.utils.data.DistributedSampler(train_ds, seed=a.seed, drop_last=True) if distributed else None
     dl = DataLoader(train_ds, batch_size=a.bs // world, shuffle=sampler is None, sampler=sampler,
@@ -251,12 +264,12 @@ def main():
         (out / "config.json").write_text(json.dumps(
             {**vars(a), **provenance(), "world_size": world, "n_train": len(train_items), "n_val": len(val_items)}, indent=2))
         print(f"train {len(train_items)} pairs | val {len(val_items)} | {steps_per_epoch} steps/epoch | "
-              f"{world} GPU(s), global batch {a.bs}", flush=True)
+              f"{world} GPU(s), global batch {a.bs}" + (f" | resumed from {a.resume} at epoch {start_epoch}" if a.resume else ""), flush=True)
 
     best = -1.0
     log = open(out / "log.jsonl", "a") if main_proc else None
     if True:
-        for ep in range(a.epochs):
+        for ep in range(start_epoch, start_epoch + a.epochs):
             if sampler is not None:
                 sampler.set_epoch(ep)
             t0, tot, n = time.time(), 0.0, 0
@@ -279,7 +292,7 @@ def main():
                    "ram_avail_gb": round(available_ram_gb(), 1)}
             if main_proc:  # evaluation and checkpoints on GPU 0 only; the other GPU waits at the barrier
                 torch.save({"model": net.state_dict(), "opt": opt.state_dict(), "epoch": ep, "args": vars(a)}, out / "last.pt")
-                if (ep + 1) % a.eval_every == 0 or ep == a.epochs - 1:
+                if (ep + 1) % a.eval_every == 0 or ep == start_epoch + a.epochs - 1:
                     r = evaluate(net, val_items, device, a.workers)
                     rec["val"] = {k: round(v, 4) for k, v in r.items()}
                     if r["score"] > best:
