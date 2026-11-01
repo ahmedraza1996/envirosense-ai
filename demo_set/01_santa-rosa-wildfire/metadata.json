@@ -1,0 +1,20 @@
+{
+  "name": "Santa Rosa Wildfire (00000157)",
+  "disaster_type": "fire",
+  "event_date": "2017-10-11",
+  "before_date": "2017-06-21",
+  "source_tile": "santa-rosa-wildfire_00000157",
+  "why": "whole neighbourhood burnt: clear high-severity alerts",
+  "before_corners": {
+    "west": -122.7517120890201,
+    "south": 38.474964173077815,
+    "east": -122.74698516103935,
+    "north": 38.47969110105857
+  },
+  "after_corners": {
+    "west": -122.7517120890201,
+    "south": 38.474964173077815,
+    "east": -122.74698516103935,
+    "north": 38.47969110105857
+  }
+}

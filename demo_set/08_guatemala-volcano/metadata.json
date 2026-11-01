@@ -1,0 +1,20 @@
+{
+  "name": "Guatemala Volcano (00000012)",
+  "disaster_type": "volcano",
+  "event_date": "2018-06-22",
+  "before_date": "2018-02-05",
+  "source_tile": "guatemala-volcano_00000012",
+  "why": "little visible damage: should raise no or few alerts",
+  "before_corners": {
+    "west": -90.80885796826026,
+    "south": 14.359712664001005,
+    "east": -90.8042622646251,
+    "north": 14.364308367636164
+  },
+  "after_corners": {
+    "west": -90.80885796826026,
+    "south": 14.359712664001005,
+    "east": -90.8042622646251,
+    "north": 14.364308367636164
+  }
+}

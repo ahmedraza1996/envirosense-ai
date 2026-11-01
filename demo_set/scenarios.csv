@@ -1,0 +1,9 @@
+folder,name,type,event_date,centre_lat,centre_lon,pixel_size_m,xbd_destroyed,xbd_major,xbd_minor,xbd_none,why
+01_santa-rosa-wildfire,Santa Rosa Wildfire (00000157),fire,2017-10-11,38.47733,-122.74935,0.4,271,0,0,0,whole neighbourhood burnt: clear high-severity alerts
+02_hurricane-michael,Hurricane Michael (00000317),wind,2018-10-13,30.15468,-85.61287,0.44,15,63,46,55,wind damage to roofs and tree fall: a mix of classes
+03_palu-tsunami,Palu Tsunami (00000180),tsunami,2018-10-01,-0.94112,119.90799,0.5,185,1,0,222,tsunami and earthquake: destroyed and intact blocks side by side
+04_hurricane-harvey,Hurricane Harvey (00000198),flooding,2017-08-31,29.77259,-95.63822,0.44,4,206,0,0,flooding: damage that is hard to see from above (known weak spot)
+05_mexico-earthquake,Mexico Earthquake (00000073),earthquake,2017-09-20,19.32918,-99.20745,0.47,0,2,3,142,earthquake: few collapsed buildings in a dense city
+06_socal-fire,Socal Fire (00001014),fire,2018-11-14,34.03171,-118.82114,0.42,70,0,0,14,fire: scattered losses
+07_midwest-flooding,Midwest Flooding (00000266),flooding,2019-05-30,36.1712,-96.33762,0.41,15,4,1,0,river flooding: mostly intact roofs
+08_guatemala-volcano,Guatemala Volcano (00000012),volcano,2018-06-22,14.36201,-90.80656,0.48,0,0,0,33,little visible damage: should raise no or few alerts

@@ -1,0 +1,20 @@
+{
+  "name": "Midwest Flooding (00000266)",
+  "disaster_type": "flooding",
+  "event_date": "2019-05-30",
+  "before_date": "2019-01-26",
+  "source_tile": "midwest-flooding_00000266",
+  "why": "river flooding: mostly intact roofs",
+  "before_corners": {
+    "west": -96.3399585226813,
+    "south": 36.16886210326522,
+    "east": -96.33528817829438,
+    "north": 36.17353244765214
+  },
+  "after_corners": {
+    "west": -96.3399585226813,
+    "south": 36.16886210326522,
+    "east": -96.33528817829438,
+    "north": 36.17353244765214
+  }
+}

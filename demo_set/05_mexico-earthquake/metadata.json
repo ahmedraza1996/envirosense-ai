@@ -1,0 +1,20 @@
+{
+  "name": "Mexico Earthquake (00000073)",
+  "disaster_type": "earthquake",
+  "event_date": "2017-09-20",
+  "before_date": "2017-01-04",
+  "source_tile": "mexico-earthquake_00000073",
+  "why": "earthquake: few collapsed buildings in a dense city",
+  "before_corners": {
+    "west": -99.2097495317774,
+    "south": 19.32688179096618,
+    "east": -99.2051469550882,
+    "north": 19.33148436765538
+  },
+  "after_corners": {
+    "west": -99.2097495317774,
+    "south": 19.32688179096618,
+    "east": -99.2051469550882,
+    "north": 19.33148436765538
+  }
+}

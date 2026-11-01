@@ -1,0 +1,20 @@
+{
+  "name": "Hurricane Michael (00000317)",
+  "disaster_type": "wind",
+  "event_date": "2018-10-13",
+  "before_date": "2017-11-29",
+  "source_tile": "hurricane-michael_00000317",
+  "why": "wind damage to roofs and tree fall: a mix of classes",
+  "before_corners": {
+    "west": -85.61518158283776,
+    "south": 30.152359291331468,
+    "east": -85.61054927490684,
+    "north": 30.156991599262394
+  },
+  "after_corners": {
+    "west": -85.61518158283776,
+    "south": 30.152359291331468,
+    "east": -85.61054927490684,
+    "north": 30.156991599262394
+  }
+}

@@ -1,0 +1,65 @@
+# EnviroSense demo set
+
+Eight before/after image pairs for demonstrating the **Uploads** workflow live, picked from your own disk in the
+browser. All come from the xBD **hold** split, which was never used for training or model selection.
+
+## Run a demo (about a minute per scenario)
+
+1. Open the app (http://127.0.0.1:8765, tunnel: `ssh -f -N -L 127.0.0.1:8765:127.0.0.1:8000 EnviroSense`).
+2. **Uploads** tab → **Upload imagery**.
+3. Pick a scenario folder and choose, in the dialog:
+
+| Field | GeoTIFF route (simplest) | JPEG route (shows the coordinates) |
+|---|---|---|
+| Metadata file | `metadata.json` (optional) | `metadata.json` (fills name, type, date and all corner coordinates) |
+| After image | `post.tif` | `post.jpg` |
+| Before image | `pre.tif`, or leave empty to search the archive | `pre.jpg`, or leave empty |
+
+4. **Start assessment**. The result appears in the list after 10 to 20 seconds. Click it, open **Map** to see the
+   alerts on the street map, and scroll the right-hand panel to **Before image** (source, coverage, measured offset).
+
+Everything the dialog does can also be run from a terminal: `python3 app/scripts/run_demo_set.py --route tif|jpg`.
+
+## How the location is determined
+
+- **GeoTIFF:** the file carries its own coordinate system and position (any projection). Nothing to type.
+- **PNG / JPEG:** a plain picture has no location, so you give the four corner coordinates (west, south, east,
+  north, in degrees, image north-up). The ground size of a pixel follows from them. `metadata.json` holds these
+  for each image, separately for the before and the after image.
+- **Before image:** its own location is used to place it on the after image's pixel grid. If you give none, the app
+  searches an archive for earlier images covering the same ground (here the xBD before-images stand in for a
+  commercial archive, so leaving the field empty finds the same picture).
+- **Alignment check:** after placing, the app measures any leftover offset between before and after and corrects
+  shifts. It does not yet correct rotation or zoom differences (see the project notes).
+- The model only ever sees pixels; locations are used for the map and the report.
+
+## Scenarios
+
+"xBD says" is the human-labelled truth for the tile, **for the presenter only**: the app never receives it.
+Structures are connected building pixels, so touching buildings merge and counts differ from building counts.
+"Model" is what the current default model (E14 Siamese U-Net, test score 0.59) produced through the GeoTIFF route on 2026-11-01.
+
+| Folder | Place (centre lat, lon) | xBD says | Model: alerts, structures | Talking point |
+|---|---|---|---|---|
+| 01_santa-rosa-wildfire | 38.4773, -122.7494 | 271 destroyed | 1 alert; 124 destroyed | Whole neighbourhood burnt; park untouched. Clean story. |
+| 02_hurricane-michael | 30.1547, -85.6129 | 15 destroyed, 63 major, 46 minor, 55 none | 5 alerts; mostly minor/major | Mixed wind damage; the model leans towards minor. |
+| 03_palu-tsunami | -0.9411, 119.9080 | 185 destroyed, 222 none | 3 alerts; 66 destroyed, 34 major | Destroyed and intact blocks side by side. |
+| 04_hurricane-harvey | 29.7726, -95.6382 | 206 major, 4 destroyed | 1 alert; 170 major | Flood damage under intact roofs: hard from above. |
+| 05_mexico-earthquake | 19.3292, -99.2075 | 142 none, 5 damaged | 0 alerts; 138 no damage | Correctly quiet: no false alarm. |
+| 06_socal-fire | 34.0317, -118.8211 | 70 destroyed, 14 none | 7 alerts | Scattered losses become several small alerts. |
+| 07_midwest-flooding | 36.1712, -96.3376 | 15 destroyed, 4 major | 1 alert | Small tile; few structures. |
+| 08_guatemala-volcano | 14.3620, -90.8066 | 33 none | 0 alerts | A tile with nothing to report. |
+
+## Things to know before a live demo
+
+- **JPEG vs GeoTIFF:** compression changes pixel values slightly, so structure counts can differ between the routes
+  (Santa Rosa: 124 vs 84 destroyed structures; Palu: 3 vs 4 alerts). The overall picture is the same. Use the GeoTIFF route for the headline numbers.
+- **First run of a model** takes a few seconds longer while it loads.
+- **Offsets:** every scenario shows a 0.6 to 3 m before/after offset. That is the real misregistration xBD pairs
+  already have, not something added; the app measures it and corrects it where it can.
+- **Limits you may be asked about:** floods under intact roofs (scenario 04), rotation or zoom differences between
+  before and after (not corrected yet), tiles larger than about 2 km (cropped at upload).
+- To show the archive search, leave **Before image** empty: the app finds the matching earlier image by location
+  and reports it under **Before image** ("Archive, 1 image").
+
+Regenerate this set (on the VM): `uv run --no-sync python app/scripts/make_demo_set.py`.

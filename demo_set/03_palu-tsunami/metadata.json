@@ -1,0 +1,20 @@
+{
+  "name": "Palu Tsunami (00000180)",
+  "disaster_type": "tsunami",
+  "event_date": "2018-10-01",
+  "before_date": "2018-02-20",
+  "source_tile": "palu-tsunami_00000180",
+  "why": "tsunami and earthquake: destroyed and intact blocks side by side",
+  "before_corners": {
+    "west": 119.9056926653451,
+    "south": -0.9434217956994244,
+    "east": 119.91028841705472,
+    "north": -0.9388260439898066
+  },
+  "after_corners": {
+    "west": 119.9056926653451,
+    "south": -0.9434217956994243,
+    "east": 119.91028841705472,
+    "north": -0.9388260439898065
+  }
+}
