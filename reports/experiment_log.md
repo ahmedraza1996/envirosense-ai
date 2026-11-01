@@ -126,7 +126,7 @@ Runs from 2026-10-29 onward also record their git commit and exact command in `c
 - Conclusion: late (Siamese) fusion is the right design: the before image now helps both localisation and damage.
   The two-GPU setup is not a problem (E13 used it), so the planned E09 rerun is no longer needed.
 
-### E14 S_r34_paired_ext (started 2026-10-30)
+### E14 S_r34_paired_ext (2026-10-30)
 - Why: E13's validation score was still rising at its last epoch (0.5735 at epoch 40, learning rate already 0), so the
   40-epoch budget, not the model, was the limit. Continue training rather than restart: E13's 40 epochs are kept.
 - Setup: resume from runs/S_r34_paired/last.pt (epoch 40: weights and Adam moments), 40 more epochs = 80 in total.
@@ -136,4 +136,10 @@ Runs from 2026-10-29 onward also record their git commit and exact command in `c
 - Expected: validation above 0.574 and test above 0.526, mostly from minor and major damage (0.28 / 0.51 at epoch 40).
   A drop right after the restart is normal (the learning rate jumps from 0 to 1e-4) and should recover within a few epochs.
 - If the gain is small, the next lever is the model (ResNet-50 encoder, class weights), not more epochs.
+- Result: test 0.591 (loc 0.787, damage 0.507; no 0.72, minor 0.30, major 0.60, destroyed 0.67); hold 0.623 (TTA 0.625).
+  Best validation 0.616 at epoch 74 (E13: 0.574). Test +0.065 over E13 (0.526); minor damage 0.22 -> 0.30, major 0.50 -> 0.60.
+  As predicted, the score dipped for 5 epochs after the restart (0.46 at epoch 46) and recovered by epoch 48.
+  Peak GPU memory 9.3 GB, RAM never under 12 GB, 13.2 min per epoch.
+- Conclusion: the extra epochs paid off, but validation flattened over epochs 68-80 (0.608-0.616), so more epochs alone
+  will give little. Remaining gap to the published 0.77 is the model (encoder size, ensembling, class balance).
 
