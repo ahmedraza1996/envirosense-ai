@@ -143,3 +143,16 @@ Runs from 2026-10-29 onward also record their git commit and exact command in `c
 - Conclusion: the extra epochs paid off, but validation flattened over epochs 68-80 (0.608-0.616), so more epochs alone
   will give little. Remaining gap to the published 0.77 is the model (encoder size, ensembling, class balance).
 
+### E14b misregistration robustness (2026-11-01, evaluation only, `src/robustness.py`)
+- Why: real before/after pairs are never perfectly registered (different pass, angle, zoom). How much does E14 lose?
+- Setup: 156 hold tiles (every 6th pair), the pre image shifted / rotated / scaled before inference, post and labels unchanged.
+  Resolution is about 0.5 m per pixel. Results in runs/S_r34_paired_ext/robustness.json.
+- Result (xView2 score; building location F1 in brackets): as stored 0.628 (0.78); shift 4 px 0.614; 8 px 0.579; 16 px 0.502 (0.58);
+  32 px 0.377 (0.42); rotate 1 deg 0.564; 2 deg 0.498; 5 deg 0.358; scale 3% 0.519.
+- Translation corrected by phase correlation (`src/align.py`): shift 16 px 0.502 -> 0.578, 32 px 0.377 -> 0.573.
+  Rotation is not fixed by it (2 deg 0.478, 5 deg 0.356). Even exact shift correction stays 0.05 below stored: interpolation blur.
+- Conclusion: the model tolerates a few pixels (2 m) but is sensitive: 8 m shift costs 0.13, 2 degrees of rotation 0.13.
+  Translation is fixable with the current check; rotation, scale and perspective need a proper registration step (feature
+  matching + RANSAC similarity/affine, or ortho-rectification from the provider's RPC), and training with random
+  misregistration would make the model itself more tolerant.
+
