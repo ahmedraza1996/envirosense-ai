@@ -57,6 +57,8 @@ Structures are connected building pixels, so touching buildings merge and counts
 | 09_misregistered-before | Hurricane Harvey tile; the before image is rotated 3 degrees, zoomed 3% and shifted 11 m against the after image, as a different pass or sensor would give | Before image panel: registration by DISK + LightGlue, about 115 agreeing features, rotation +3.3 degrees, zoom -2.8%, shift about 11 m, corrected; the alerts stay close to scenario 04 |
 | 10_utm-rotated-grid | Same tile, both images reprojected to UTM zone 13 (the scene lies in zone 15): the pixel grid is turned about 4.7 degrees against north | Map view with Satellite image on: the rotated image, the damage outlines and the alerts stay together and sit on the right streets |
 
+| 11_large-area | The Harvey tile repeated 3 x 2 (3072 x 2048 px). The ground is repeated, so this tests the pipeline, not the model | Processed in blocks of 1024 px; the upload shows "block k of n" while it runs (about 4 minutes on the server's CPU); registration matches in four full-resolution windows |
+
 Regenerate with `uv run --no-sync python app/scripts/make_stress_set.py` on the VM. They are built from scenario 04 on purpose: a flooded
 neighbourhood keeps its roads, parcels and roofs, so before and after share many image features. In a completely burnt area (scenario 01) almost
 nothing is left to match; registration then reports that it could not measure rotation and zoom and falls back to a shift-only check.
