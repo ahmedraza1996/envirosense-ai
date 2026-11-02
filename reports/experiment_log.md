@@ -253,3 +253,18 @@ Runs from 2026-10-29 onward also record their git commit and exact command in `c
   gain with a clean score near the control; the weight run raises minor F1 (about +0.05 to +0.07) and leaves robustness near the control. If both changes are needed for E15's clean-score gain, neither
   single run will reach 0.625.
 - Result: pending (running).
+
+### E17 calibration of the damage head (2026-11-02, evaluation only, `src/calibrate.py`)
+- Why: the app flags structures below 60% confidence for review, and the proposal (2.8, control V4) asks for confidence that means something. Is the damage head calibrated, and
+  what does the coverage-risk trade-off look like?
+- Setup: 200 of the 916 validation pairs of the training pool (seed 0; these also chose the checkpoint, so numbers are slightly optimistic), target building pixels only (20,000
+  sampled per tile, about 1.4 million pixels), temperature scaling by negative log-likelihood, ECE with 15 bins, coverage-risk at confidence thresholds. Results: `runs/<run>/calibration.json`.
+- Result: E14: temperature 1.048, accuracy 0.772 against mean confidence 0.761 (under-confident by 0.011), ECE 0.0555 before and 0.0579 after, NLL 0.5962 and 0.5957.
+  E15: temperature 1.134, accuracy 0.765 against mean confidence 0.779 (over-confident by 0.014), ECE 0.0560 and 0.0577, NLL 0.5955 and 0.5918.
+  Coverage-risk after scaling (share of building pixels kept; error rate among those kept), E14: threshold 0.5 keeps 89% with 18.0% error, 0.6 keeps 73% with 10.7%, 0.7 keeps 59% with
+  4.3%, 0.8 keeps 47% with 1.7%; overall error 22.8%. E15: 0.5 keeps 91% with 20.1%, 0.6 keeps 75% with 13.6%, 0.7 keeps 59% with 6.1%, 0.8 keeps 46% with 1.4%; overall error 23.5%.
+- Conclusion: both heads are already close to calibrated at pixel level (confidence within 1.5 points of accuracy), so temperature scaling gains nothing worth applying (ECE does
+  not improve; rule: apply only when ECE falls by at least 0.005) and the stored `apply` flag is false. The review threshold of 0.6 keeps about three quarters of the
+  building pixels and cuts the error rate among them from about 23% to 11 to 14%; raising it to 0.7 keeps about 59% at 4 to 6% error. The 0.6 default is therefore reasonable and now has
+  a measured basis; the choice between 0.6 and 0.7 is a decision about how much the analyst is willing to review (recorded in the decision log when made). Pixel-level calibration is not
+  structure-level or alert-level calibration; the share of unsure structures is shown per alert for that reason.
