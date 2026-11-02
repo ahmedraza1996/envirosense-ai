@@ -242,3 +242,14 @@ Runs from 2026-10-29 onward also record their git commit and exact command in `c
 - Conclusion: the expectation held on rotation, the combined move and E15 needing less; the loss on unmoved pairs was larger than expected but is explained by the label frame.
   Keep learned registration in the upload pipeline (it is the only remedy that handles rotation), keep E15 as the candidate default, and report both the unregistered and the
   registered unmoved baselines whenever registration is evaluated against xBD labels. Single seed; 156 tiles; no intervals.
+
+### E16 ablation of E15: control, augmentation only, class weight only (started 2026-11-02, `scripts/next_siamese_ablate.sh`)
+- Why: E15 changed two things at once (misalignment augmentation, minor-damage class weight x1.5) and also trained 30 more epochs than E14, so its gain over E14 (test +0.034,
+  minor F1 0.30 -> 0.37) and its flatter robustness curves cannot be assigned to a cause. Proposal experiments X2 and X3 and the open point F13 of the gap analysis.
+- Setup: three runs, each continuing E14 (`S_r34_paired_ext/last.pt`, epoch 80) for 30 epochs with E15's schedule (lr 8e-5 cosine, 2 GPUs x batch 2, same validation pairs):
+  `S_r34_paired_ctl` (neither change), `S_r34_paired_aug` (misalignment augmentation only), `S_r34_paired_wgt` (class weight only). One at a time, about 7.6 h each; test and hold
+  scoring, robustness on the 156-tile subset after each.
+- Expected: the control gains a little over E14 from the extra epochs (E14's validation had flattened, so at most +0.01 on test). The augmentation run reproduces most of E15's robustness
+  gain with a clean score near the control; the weight run raises minor F1 (about +0.05 to +0.07) and leaves robustness near the control. If both changes are needed for E15's clean-score gain, neither
+  single run will reach 0.625.
+- Result: pending (running).
