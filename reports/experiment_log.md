@@ -225,4 +225,20 @@ Runs from 2026-10-29 onward also record their git commit and exact command in `c
   transforms are cached in `runs/tmp/registration_effect/transforms.json`. Results: `runs/<run>/registration_effect.json`.
 - Expected: for shifts, phase correlation and learned registration are about equal; for rotation and zoom and the combined case, learned registration clearly better;
   on the unmoved pair a small loss at most (a few thousandths); E15 needs the remedy less than E14.
-- Result: pending (running).
+- Result (156 hold tiles; xView2 score; strategy none | phase correlation | learned). A correction was applied for 56 to 57% of the pairs by the learned
+  pipeline (for the rest registration was declined or found nothing worth correcting; the declined share is not separated).
+  E14 (`S_r34_paired_ext`): unmoved pair 0.628 | 0.582 | 0.575; shift 16 px 0.502 | 0.578 | 0.573; shift 32 px 0.377 | 0.573 | 0.566; rotate 2 deg 0.498 | 0.478 | 0.534;
+  rotate 5 deg 0.358 | 0.356 | 0.500; zoom 3% 0.519 | 0.496 | 0.529; rotate 3 deg + zoom 3% + shift 22 px 0.387 | 0.391 | 0.501.
+  E15 (`S_r34_paired_mis`): unmoved pair 0.628 | 0.602 | 0.601; shift 16 px 0.558 | 0.599 | 0.598; shift 32 px 0.485 | 0.595 | 0.590; rotate 2 deg 0.562 | 0.547 | 0.579;
+  rotate 5 deg 0.482 | 0.480 | 0.555; zoom 3% 0.571 | 0.559 | 0.573; combined 0.491 | 0.497 | 0.552.
+- Reading the table. (1) Registered scores must be compared with the registered unmoved pair (E14 0.575, E15 0.601), not with the unregistered 0.628: the xBD labels fit the
+  before image (E14c, 0.78 px against 2.57 px for the after image), so moving the before image onto the after image moves the predictions away from the label frame; the
+  benchmark penalises correct registration by about 0.03. In the app the outlines are drawn on the registered (after-image) frame, so this loss does not apply there.
+  (2) For shifts, phase correlation and learned registration are equal (within 0.005) and recover almost everything. (3) For rotation and combined moves only learned
+  registration helps; phase correlation is as bad as no correction or worse (rotate 2 deg: 0.478 against 0.498 for E14). (4) Gains of learned registration over no
+  correction: E14 +0.07 (shift 16), +0.19 (shift 32), +0.04 (rotate 2), +0.14 (rotate 5), +0.01 (zoom 3%), +0.11 (combined); E15 +0.04, +0.11, +0.02, +0.07, +0.00, +0.06.
+  (5) E15 needs the remedy less than E14 and is still better after it (combined: 0.552 against 0.501), but its corrected rotation of 5 degrees (0.555) stays 0.046 below the
+  registered unmoved pair.
+- Conclusion: the expectation held on rotation, the combined move and E15 needing less; the loss on unmoved pairs was larger than expected but is explained by the label frame.
+  Keep learned registration in the upload pipeline (it is the only remedy that handles rotation), keep E15 as the candidate default, and report both the unregistered and the
+  registered unmoved baselines whenever registration is evaluated against xBD labels. Single seed; 156 tiles; no intervals.
