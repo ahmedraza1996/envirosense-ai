@@ -193,13 +193,13 @@ Runs from 2026-10-29 onward also record their git commit and exact command in `c
   registration is run on the moved pair and on the original pair. Error = mean distance at the four corners between the transform found for the moved pair
   and (transform of the original pair composed with the inverse of the move). The original pair's own registration cancels, so this measures repeatability;
   it contains the matcher's noise on the original pair (inlier residual about 2 px), so about 1.5 px is the floor.
-- Result so far (10 tiles when this was written, the 24-tile run was still going; `runs/logs/eval_registration.log`; 8 of the 10 tiles registered on the
-  original pair, 2 Hurricane Matthew tiles had 2-3 agreeing matches and were declined). Median corner error in px (0.5 m each), tiles where the
-  transform was found within 2 px / found at all, learned | phase correlation:
-  shift 16 px 1.25 (5/8) | 0.00 (7/7); shift 48 px 2.40 (3/8) | 0.10 (7/7); rotate 2 deg 1.52 (5/8) | 25.6 (0/6); rotate 5 deg 1.96 (4/8) | 64.4 (0/3);
-  zoom 3% 2.40 (2/8) | 21.5 (0/7); rotate 3 deg + zoom 3% + shift 22 px 1.46 (6/8) | 43.2 (0/1); rotate 15 deg 1.65 (4/7) | none.
-- Conclusion: translation-only phase correlation is exact for shifts and useless for rotation and zoom; the learned matcher finds a consistent transform in
-  every case where the original pair registers, with a corner error of 1.3-2.4 px (0.6-1.2 m), about the size of the matcher's own noise. The app therefore applies
+- Result (11 tiles: the 24-tile run was stopped at 11 to leave the CPU to the E15 training run, `runs/logs/eval_registration.log`; 9 tiles registered on the
+  original pair, 2 Hurricane Matthew tiles had 2-3 agreeing matches and were declined). Median corner error in px (0.5 m each); in brackets the tiles within
+  2 px of the tiles where a transform was found; learned | phase correlation:
+  shift 16 px 1.46 (5/9) | 0.00 (8/8); shift 48 px 2.42 (3/9) | 0.10 (7/8); rotate 2 deg 1.54 (6/9) | 25.5 (0/7); rotate 5 deg 1.84 (5/9) | 64.4 (0/3);
+  zoom 3% 2.62 (2/9) | 21.5 (0/8); rotate 3 deg + zoom 3% + shift 22 px 1.48 (6/9) | 43.2 (0/1); rotate 15 deg 1.65 (4/7) | no transform found (0/0).
+- Conclusion: translation-only phase correlation is exact for shifts and useless for rotation and zoom; the learned matcher finds a consistent transform
+  in all nine registered tiles for every condition except 15 degrees (7 of 9), with a median corner error of 1.5-2.6 px (0.7-1.3 m), about the matcher's own noise. The app therefore applies
   the learned transform first and phase correlation afterwards for the residual shift. Two limits: scenes with almost no persistent structure (a completely burnt
   neighbourhood, forest after wind damage) give too few matches and registration is declined (the app says so); and the effect on the xView2 score
   (E14b: rotation 2 degrees 0.50, shift 8 m 0.58) has not yet been re-measured with the corrected pairs because both GPUs are training E15.
