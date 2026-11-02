@@ -1,0 +1,9 @@
+{
+  "name": "Hurricane Harvey (UTM zone 13 grid)",
+  "disaster_type": "flooding",
+  "event_date": "2017-08-31",
+  "before_date": "2017-02-16",
+  "source_tile": "hurricane-harvey_00000198",
+  "what": "both images in UTM zone 13 (EPSG:32613) although the scene is in zone 15: the pixel grid is turned about 4.7 degrees against north",
+  "expect": "Map view: outlines and the satellite image stay together, and the image sits on the right streets"
+}

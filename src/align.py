@@ -33,7 +33,8 @@ def align_pre(pre: np.ndarray, post: np.ndarray):
 
 
 def align_post(pre: np.ndarray, post: np.ndarray):
-    """Post image moved onto pre (xBD labels share one geometry for both phases and fit the pre image)."""
+    """Post image moved onto pre (xBD labels share one geometry for both phases and fit the pre image: measured on the hold split,
+    label outlines sit a median 0.8 px from the before image's edges and 2.0-2.6 px from the after image's; app/scripts/measure_alignment.py)."""
     dx, dy, resp = estimate_shift(pre, post)
     ok = resp >= MIN_RESPONSE and np.hypot(dx, dy) <= MAX_SHIFT_PX
     if ok:

@@ -50,6 +50,27 @@ Structures are connected building pixels, so touching buildings merge and counts
 | 07_midwest-flooding | 36.1712, -96.3376 | 15 destroyed, 4 major | 1 alert | Small tile; few structures. |
 | 08_guatemala-volcano | 14.3620, -90.8066 | 33 none | 0 alerts | A tile with nothing to report. |
 
+## Two stress scenarios (GeoTIFF only)
+
+| Folder | What is wrong with the images | What the app should do |
+|---|---|---|
+| 09_misregistered-before | Hurricane Harvey tile; the before image is rotated 3 degrees, zoomed 3% and shifted 11 m against the after image, as a different pass or sensor would give | Before image panel: registration by DISK + LightGlue, about 115 agreeing features, rotation +3.3 degrees, zoom -2.8%, shift about 11 m, corrected; the alerts stay close to scenario 04 |
+| 10_utm-rotated-grid | Same tile, both images reprojected to UTM zone 13 (the scene lies in zone 15): the pixel grid is turned about 4.7 degrees against north | Map view with Satellite image on: the rotated image, the damage outlines and the alerts stay together and sit on the right streets |
+
+Regenerate with `uv run --no-sync python app/scripts/make_stress_set.py` on the VM. They are built from scenario 04 on purpose: a flooded
+neighbourhood keeps its roads, parcels and roofs, so before and after share many image features. In a completely burnt area (scenario 01) almost
+nothing is left to match; registration then reports that it could not measure rotation and zoom and falls back to a shift-only check.
+
+## After the upload: review, export, context
+
+- **Review:** click an alert row, then Confirm, Needs information or Dismiss (optional note). Dismissed alerts leave the map and the report.
+- **Export:** GeoJSON or CSV under the alert table (with review status and notes); Structures gives the detected structures as GeoJSON.
+- **Context:** hospitals, schools, fire stations and the nearest main road around each alert come from OpenStreetMap; the first lookup can take a
+  minute and needs internet on the server.
+- **Map view:** Layers, Satellite image, and the Image opacity slider to compare the photo with the street map.
+- **Events tab:** every tile of a disaster on one map, ranked; Assess 10 more runs the model on further tiles (about a minute each).
+- **Manage uploads:** select an upload, then Rename or Delete.
+
 ## Things to know before a live demo
 
 - **JPEG vs GeoTIFF:** compression changes pixel values slightly, so structure counts can differ between the routes

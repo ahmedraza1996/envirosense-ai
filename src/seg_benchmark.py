@@ -40,9 +40,26 @@ def list_pairs(split):
     return sorted((split, p.name[: -len("_pre_disaster.png")]) for p in (XBD / split / "images").glob("*_pre_disaster.png"))
 
 
+def misalign(img, rng, max_px, max_deg, max_scale):
+    """Random registration error for the pre image: each of translation, rotation and zoom about the tile centre is
+    applied with probability 1/2 (at least one). Used in training only, so the model also sees pairs that are not
+    perfectly registered, as real before/after captures never are."""
+    use = rng.random(3) < 0.5
+    if not use.any():
+        use[rng.integers(3)] = True
+    h, w = img.shape[:2]
+    m = cv2.getRotationMatrix2D((w / 2, h / 2), rng.uniform(-max_deg, max_deg) if use[1] else 0.0,
+                                1 + (rng.uniform(-max_scale, max_scale) if use[2] else 0.0))
+    if use[0]:
+        m[:, 2] += rng.uniform(-max_px, max_px, 2)
+    border = cv2.BORDER_REFLECT if rng.random() < 0.5 else cv2.BORDER_CONSTANT   # constant: uncovered ground is empty
+    return cv2.warpAffine(np.ascontiguousarray(img), m, (w, h), flags=cv2.INTER_LINEAR, borderMode=border)
+
+
 class Pairs(Dataset):
-    def __init__(self, items, crop=512, train=True):
-        self.items, self.crop, self.train = items, crop, train
+    def __init__(self, items, crop=512, train=True, mis=None):
+        """mis = (probability, max px, max degrees, max zoom fraction) of a random pre-image misregistration, or None."""
+        self.items, self.crop, self.train, self.mis = items, crop, train, mis
 
     def __len__(self):
         return len(self.items)
@@ -56,6 +73,8 @@ class Pairs(Dataset):
         dmg = load(f"targets/{pid}_post_disaster_target.png", cv2.IMREAD_UNCHANGED)
         if self.train:
             rng = np.random.default_rng()
+            if self.mis and rng.random() < self.mis[0]:
+                pre = misalign(pre, rng, *self.mis[1:])
             y, x = rng.integers(0, 1024 - self.crop + 1, 2)
             sl = (slice(y, y + self.crop), slice(x, x + self.crop))
             pre, post, loc, dmg = pre[sl], post[sl], loc[sl], dmg[sl]
@@ -205,6 +224,13 @@ def main():
     p.add_argument("--gpu-mem-frac", type=float, default=0.6)
     p.add_argument("--min-free-ram-gb", type=float, default=2.0)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--misalign-p", type=float, default=0.0,
+                   help="share of training pairs whose pre image gets a random shift / rotation / zoom against post and labels")
+    p.add_argument("--misalign-px", type=float, default=24.0)
+    p.add_argument("--misalign-deg", type=float, default=4.0)
+    p.add_argument("--misalign-scale", type=float, default=0.04)
+    p.add_argument("--class-boost", default="1,1,1,1",
+                   help="extra multipliers on the inverse-frequency damage class weights (no, minor, major, destroyed)")
     p.add_argument("--eval-test", action="store_true")
     p.add_argument("--resume", default="", help="last.pt of an earlier run: continue from its weights and optimizer state; "
                    "--epochs then counts the additional epochs, with a fresh warm-up and cosine cycle starting at --lr")
@@ -244,7 +270,8 @@ def main():
     model = torch.nn.parallel.DistributedDataParallel(net, device_ids=[gpu]) if distributed else net
     # inverse class frequency over damage-labelled buildings (audit counts), normalised to mean 1
     counts = np.array([313033, 36860, 29904, 31560], np.float64)
-    class_w = torch.tensor(counts.sum() / (4 * counts), dtype=torch.float32, device=device)
+    class_w = torch.tensor(counts.sum() / (4 * counts) * np.array(a.class_boost.split(","), np.float64),
+                           dtype=torch.float32, device=device)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
     if resume_ck is not None:
         opt.load_state_dict(resume_ck["opt"])   # moments only: the old cycle ended at lr 0, so set the new cycle's lr explicitly
@@ -252,7 +279,8 @@ def main():
             g["lr"] = a.lr
             g.pop("initial_lr", None)
         del resume_ck
-    train_ds = Pairs(train_items, a.crop, True)
+    mis = (a.misalign_p, a.misalign_px, a.misalign_deg, a.misalign_scale) if a.misalign_p > 0 else None
+    train_ds = Pairs(train_items, a.crop, True, mis)
     sampler = torch.utils.data.DistributedSampler(train_ds, seed=a.seed, drop_last=True) if distributed else None
     dl = DataLoader(train_ds, batch_size=a.bs // world, shuffle=sampler is None, sampler=sampler,
                     num_workers=a.workers, drop_last=True, pin_memory=True, persistent_workers=True)

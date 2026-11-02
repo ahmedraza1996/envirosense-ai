@@ -156,3 +156,32 @@ Runs from 2026-10-29 onward also record their git commit and exact command in `c
   matching + RANSAC similarity/affine, or ortho-rectification from the provider's RPC), and training with random
   misregistration would make the model itself more tolerant.
 
+
+### E14c where the label outlines sit (2026-11-02, evaluation only, `app/scripts/measure_alignment.py`, `measure_masks.py`)
+- Why: the app draws outlines on the after image and on the street map. Do they sit on the roofs, and in which frame (before or after
+  image) are the xBD labels, and therefore the model's masks?
+- Setup: label outline moved over a +-12 px window; mean image edge strength under the outline (Gaussian 1.5 px, Sobel); sub-pixel peak.
+  Hold split, 562 tiles with buildings (188 of them for the shift test); 37 stored model results for the predicted masks.
+- Result: label -> before image median 0.78 px, 90th percentile 1.84 px, 32% of tiles above 1 px; label -> after image median 2.57 px,
+  90th percentile 8.85 px, 82% above 1 px (subset of 188: 2.02 / 7.30 px). The before and after files carry identical geotransforms.
+  The offset is not one shift per tile: the pre -> post phase-correlation shift is uncorrelated with it (r -0.09 x, -0.13 y), moving the labels
+  by it raised the median from 2.02 to 3.05 px, and the offset varies inside a tile (standard deviation across the four quadrants:
+  median 1.35 px, 90th percentile 3.76 px). Predicted masks sit a median 1.3 px (90th percentile 3.1 px) from the after image's edges and 1.1 px
+  (90th percentile 7.1 px) from the before image's.
+- Conclusion: xBD labels, and so the masks, follow the before image; on the after image the remaining outline-to-roof offset is local (building lean,
+  a different pass), about 1 px (0.5 m) typically and up to 3 px (1.5 m) in one tile of ten. No global translation removes it.
+  Systematic errors found and fixed in the app: outlines traced through pixel centres (half a pixel up and left; stored outlines now reproduce the
+  mask with IoU 0.998, against 0.947 for a half-pixel error), 1 px simplification (now 0.5), and rotated geotransforms drawn as axis-aligned images.
+  Absolute error against the street map is not established (OpenStreetMap footprints of the Santa Rosa tile gave IoU 0.17 and no clear peak).
+
+### E15 S_r34_paired_mis (started 2026-11-02)
+- Why: E14b: 2 degrees of rotation or 8 m of shift cost 0.13 of the score. Real before/after pairs are never perfectly registered, and the learned
+  registration in the app (E15b) only fixes what it can match. Make the model itself more tolerant, and push minor damage (F1 0.30), which limits the
+  harmonic mean.
+- Setup: resume from runs/S_r34_paired_ext/last.pt (epoch 80), 30 more epochs, new cosine cycle from lr 8e-5 to 0. In 60% of training pairs the
+  pre image alone is moved by a random shift (up to 24 px), rotation (up to 4 degrees) and zoom (up to 4%), each applied with probability 1/2 (at least
+  one), reflected or empty borders; post, labels and the validation pairs stay as they are. Damage class weights: inverse frequency (as before) x1.5
+  for minor damage. Two GPUs x batch 2, synced BatchNorm, same validation pairs. `scripts/next_siamese_mis.sh`, options `--misalign-*` and `--class-boost`.
+  Two changes at once on purpose (one run is 7 hours); `src/robustness.py` and the per-class scores will show which one moved what.
+- Expected: clean test score within about 0.01 of E14 (0.591), much flatter robustness curve (E14: 8 px shift 0.58, 2 degrees 0.50), minor damage F1 up.
+- Result: pending (the run was still training when this was written; `runs/S_r34_paired_mis/log.jsonl`, then test_metrics.json and robustness.json).
