@@ -29,8 +29,9 @@ Everything the dialog does can also be run from a terminal: `python3 app/scripts
 - **Before image:** its own location is used to place it on the after image's pixel grid. If you give none, the app
   searches an archive for earlier images covering the same ground (here the xBD before-images stand in for a
   commercial archive, so leaving the field empty finds the same picture).
-- **Alignment check:** after placing, the app measures any leftover offset between before and after and corrects
-  shifts. It does not yet correct rotation or zoom differences (see the project notes).
+- **Alignment check:** after placing, the app registers the before image to the after image (learned feature matching:
+  shift, rotation and zoom) and then removes any leftover shift. When too few features match (for example in a completely
+  burnt area) it says so and only looks for a shift. Scenario 09 shows the correction.
 - The model only ever sees pixels; locations are used for the map and the report.
 
 ## Scenarios
@@ -80,8 +81,9 @@ nothing is left to match; registration then reports that it could not measure ro
 - **First run of a model** takes a few seconds longer while it loads.
 - **Offsets:** every scenario shows a 0.6 to 3 m before/after offset. That is the real misregistration xBD pairs
   already have, not something added; the app measures it and corrects it where it can.
-- **Limits you may be asked about:** floods under intact roofs (scenario 04), rotation or zoom differences between
-  before and after (not corrected yet), tiles larger than about 2 km (cropped at upload).
+- **Limits you may be asked about:** floods under intact roofs (scenario 04); burnt or flooded areas where registration has
+  too little to match (scenario 01); position against the street map can be off by tens of metres on some tiles (use the
+  Align menu in the Map view to measure and correct it); images larger than 8192 px a side are refused.
 - To show the archive search, leave **Before image** empty: the app finds the matching earlier image by location
   and reports it under **Before image** ("Archive, 1 image").
 

@@ -184,7 +184,19 @@ Runs from 2026-10-29 onward also record their git commit and exact command in `c
   for minor damage. Two GPUs x batch 2, synced BatchNorm, same validation pairs. `scripts/next_siamese_mis.sh`, options `--misalign-*` and `--class-boost`.
   Two changes at once on purpose (one run is 7 hours); `src/robustness.py` and the per-class scores will show which one moved what.
 - Expected: clean test score within about 0.01 of E14 (0.591), much flatter robustness curve (E14: 8 px shift 0.58, 2 degrees 0.50), minor damage F1 up.
-- Result: pending (the run was still training when this was written; `runs/S_r34_paired_mis/log.jsonl`, then test_metrics.json and robustness.json).
+- Result (finished 2026-11-02; epochs 81 to 110, 7.6 h, 15.2 min per epoch, peak GPU memory 9.3 GB, RAM never under 10 GB): best validation 0.633 at epoch 97
+  (E14: 0.616 at epoch 74). Validation on clean pairs dipped to 0.52 to 0.60 while the learning rate was high (epochs 81 to 93), then recovered.
+  Test 0.625 (loc 0.776, damage 0.561; no 0.77, minor 0.37, major 0.64, destroyed 0.64), flip TTA 0.630. Hold 0.644 (loc 0.776, damage 0.588; no 0.77,
+  minor 0.42, major 0.60, destroyed 0.70), TTA 0.648. Against E14 (test 0.591, hold 0.623): test +0.034, hold +0.021; minor damage F1 0.30 -> 0.37 (test),
+  0.36 -> 0.42 (hold); localisation F1 0.787 -> 0.776 and destroyed F1 0.67 -> 0.64 on test went down slightly.
+  Robustness on the 156-tile subset (`src/robustness.py`, score; E14 in brackets): as stored 0.628 (0.628); shift 4 px 0.619 (0.614), 8 px 0.600 (0.579),
+  16 px 0.558 (0.502), 32 px 0.485 (0.377); rotate 1 deg 0.596 (0.564), 2 deg 0.562 (0.498), 5 deg 0.482 (0.358); zoom 3% 0.571 (0.519);
+  shift 16 px with phase-correlation alignment 0.599 (0.578), 32 px 0.595 (0.573); rotate 2 deg with translation-only alignment 0.547 (0.478), 5 deg 0.480 (0.356).
+- Conclusion: the expectation held and was exceeded. The clean score did not drop; it rose by 0.034, mostly through minor and major damage (the weight change),
+  and the robustness curves are much flatter (8 m shift costs 0.03 instead of 0.05; 5 degrees costs 0.15 instead of 0.27). The price is small: localisation F1 -0.011
+  and destroyed F1 -0.03 on test. Two things changed at once (misalignment augmentation, minor-class weight), so which gain comes from which is not known;
+  separate runs are planned (see `output/EnviroSense_Gap_Analysis_and_Completion_Plan.md`, WP-M2). Single seed. The registration step is still useful on top of the
+  augmentation for large offsets (E15c, below, when finished).
 
 ### E15b learned registration (2026-11-02, evaluation only, `app/scripts/eval_registration.py`)
 - Why: E14b showed rotation and zoom cost as much as shift, and phase correlation (what the app had) only measures shift.
@@ -203,3 +215,14 @@ Runs from 2026-10-29 onward also record their git commit and exact command in `c
   the learned transform first and phase correlation afterwards for the residual shift. Two limits: scenes with almost no persistent structure (a completely burnt
   neighbourhood, forest after wind damage) give too few matches and registration is declined (the app says so); and the effect on the xView2 score
   (E14b: rotation 2 degrees 0.50, shift 8 m 0.58) has not yet been re-measured with the corrected pairs because both GPUs are training E15.
+
+### E15c does registration give the score back? (2026-11-02, evaluation only, `app/scripts/eval_registration_effect.py`)
+- Why: E14b and E15 measured how much misalignment costs; E15b measured how well registration recovers a known transform. Not yet measured: how much of the damage
+  score each remedy returns, and whether registration hurts pairs that need none (resampling blur, a wrong transform). Proposal experiment X6.
+- Setup: the 156-tile hold subset of E14b; the before image is moved (shift 16 and 32 px, rotation 2 and 5 degrees, zoom 3%, and rotation 3 degrees + zoom 3% + shift
+  22 px) or left alone; then one of three strategies: none; phase correlation (translation only, `src/align.py`); learned (the upload pipeline: DISK + LightGlue
+  similarity transform with SIFT fallback, then a residual phase-correlation shift). Both E14 and E15 are scored. Registration runs on one GPU (60% memory cap),
+  transforms are cached in `runs/tmp/registration_effect/transforms.json`. Results: `runs/<run>/registration_effect.json`.
+- Expected: for shifts, phase correlation and learned registration are about equal; for rotation and zoom and the combined case, learned registration clearly better;
+  on the unmoved pair a small loss at most (a few thousandths); E15 needs the remedy less than E14.
+- Result: pending (running).
