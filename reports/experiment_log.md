@@ -252,6 +252,7 @@ Runs from 2026-10-29 onward also record their git commit and exact command in `c
 - Expected: the control gains a little over E14 from the extra epochs (E14's validation had flattened, so at most +0.01 on test). The augmentation run reproduces most of E15's robustness
   gain with a clean score near the control; the weight run raises minor F1 (about +0.05 to +0.07) and leaves robustness near the control. If both changes are needed for E15's clean-score gain, neither
   single run will reach 0.625.
+- Interruption (2026-11-03): the server rebooted during the control run (last epoch written 101 of 80 to 109); no other run had started. The control was continued from its own `last.pt` at epoch 102 with the cosine cycle where it stopped (`--cycle-offset 22`, `scripts/next_siamese_ablate_resume.sh`), then the other two start from E14 as planned. The data order after epoch 101 differs from an uninterrupted run, so the control is the same recipe but not bit-for-bit repeatable. The offset study (X8) finished before the reboot.
 - Result: pending (running).
 
 ### E17 calibration of the damage head (2026-11-02, evaluation only, `src/calibrate.py`)

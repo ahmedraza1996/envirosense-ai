@@ -234,6 +234,9 @@ def main():
     p.add_argument("--eval-test", action="store_true")
     p.add_argument("--resume", default="", help="last.pt of an earlier run: continue from its weights and optimizer state; "
                    "--epochs then counts the additional epochs, with a fresh warm-up and cosine cycle starting at --lr")
+    p.add_argument("--cycle-offset", type=int, default=0,
+                   help="with --resume from this run's own last.pt after an interruption: epochs of the --epochs cosine cycle already done, "
+                   "so the schedule continues where it stopped (no new warm-up) and only the remaining epochs run")
     a = p.parse_args()
 
     # Multi-GPU: launched with torchrun, one process per GPU; --bs is the global batch, split across GPUs.
@@ -287,7 +290,8 @@ def main():
     steps_per_epoch = a.max_steps_per_epoch or len(dl)
     total = a.epochs * steps_per_epoch
     decay = (lambda s: 0.5 * (1 + math.cos(math.pi * s / total))) if a.lr_schedule == "cosine" else (lambda s: 1.0)
-    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1, (s + 1) / 500) * decay(s))
+    off = a.cycle_offset * steps_per_epoch
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1, (s + off + 1) / 500) * decay(s + off))
     if main_proc:
         (out / "config.json").write_text(json.dumps(
             {**vars(a), **provenance(), "world_size": world, "n_train": len(train_items), "n_val": len(val_items)}, indent=2))
@@ -295,9 +299,12 @@ def main():
               f"{world} GPU(s), global batch {a.bs}" + (f" | resumed from {a.resume} at epoch {start_epoch}" if a.resume else ""), flush=True)
 
     best = -1.0
+    if a.cycle_offset and (out / "log.jsonl").exists():   # interrupted run: best.pt must only be replaced by a better checkpoint
+        best = max([json.loads(l)["val"]["score"] for l in (out / "log.jsonl").read_text().splitlines() if '"val"' in l] or [-1.0])
+    end_ep = start_epoch + a.epochs - a.cycle_offset
     log = open(out / "log.jsonl", "a") if main_proc else None
     if True:
-        for ep in range(start_epoch, start_epoch + a.epochs):
+        for ep in range(start_epoch, end_ep):
             if sampler is not None:
                 sampler.set_epoch(ep)
             t0, tot, n = time.time(), 0.0, 0
@@ -320,7 +327,7 @@ def main():
                    "ram_avail_gb": round(available_ram_gb(), 1)}
             if main_proc:  # evaluation and checkpoints on GPU 0 only; the other GPU waits at the barrier
                 torch.save({"model": net.state_dict(), "opt": opt.state_dict(), "epoch": ep, "args": vars(a)}, out / "last.pt")
-                if (ep + 1) % a.eval_every == 0 or ep == start_epoch + a.epochs - 1:
+                if (ep + 1) % a.eval_every == 0 or ep == end_ep - 1:
                     r = evaluate(net, val_items, device, a.workers)
                     rec["val"] = {k: round(v, 4) for k, v in r.items()}
                     if r["score"] > best:
