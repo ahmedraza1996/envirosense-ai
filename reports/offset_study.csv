@@ -1,0 +1,28 @@
+pair_id,disaster,xbd_buildings,osm_buildings,east_m,north_m,sharpness,before_after_disagree_m,clear,error
+hurricane-florence_00000009,hurricane-florence,287,72,28.9,-4.9,1.31,34.5,False,
+hurricane-florence_00000017,hurricane-florence,161,50,24.7,17.1,1.31,32.3,False,
+hurricane-florence_00000014,hurricane-florence,151,146,-22.2,-10.5,1.15,15.0,False,
+hurricane-harvey_00000149,hurricane-harvey,332,319,18.5,24.9,1.11,9.4,False,
+hurricane-harvey_00000183,hurricane-harvey,261,19,-3.5,-5.8,1.45,29.0,False,
+hurricane-harvey_00000475,hurricane-harvey,236,,,,,,,only 4 OpenStreetMap buildings in this image; too few to measure against
+hurricane-matthew_00000098,hurricane-matthew,624,657,5.7,3.9,1.11,3.9,False,
+hurricane-matthew_00000106,hurricane-matthew,489,,,,,,,OpenStreetMap service unreachable (TimeoutError)
+hurricane-matthew_00000351,hurricane-matthew,379,,,,,,,OpenStreetMap service unreachable (TimeoutError)
+hurricane-michael_00000470,hurricane-michael,261,269,24.4,17.1,1.12,7.2,True,
+hurricane-michael_00000513,hurricane-michael,236,260,9.1,5.1,1.15,8.2,False,
+hurricane-michael_00000317,hurricane-michael,186,157,15.3,8.4,1.13,5.4,True,
+mexico-earthquake_00000167,mexico-earthquake,859,,,,,,,only 3 OpenStreetMap buildings in this image; too few to measure against
+mexico-earthquake_00000162,mexico-earthquake,699,,,,,,,OpenStreetMap service unreachable (TimeoutError)
+mexico-earthquake_00000147,mexico-earthquake,554,,,,,,,only 2 OpenStreetMap buildings in this image; too few to measure against
+midwest-flooding_00000045,midwest-flooding,280,,,,,,,OpenStreetMap service unreachable (TimeoutError)
+midwest-flooding_00000051,midwest-flooding,229,,,,,,,OpenStreetMap service unreachable (TimeoutError)
+midwest-flooding_00000037,midwest-flooding,225,,,,,,,only 0 OpenStreetMap buildings in this image; too few to measure against
+palu-tsunami_00000089,palu-tsunami,933,964,2.2,-6.7,1.16,2.0,True,
+palu-tsunami_00000095,palu-tsunami,828,985,2.7,-6.7,1.2,2.5,True,
+palu-tsunami_00000017,palu-tsunami,690,485,2.8,-6.9,1.26,0.8,True,
+santa-rosa-wildfire_00000108,santa-rosa-wildfire,364,453,-28.4,-12.0,1.05,41.6,False,
+santa-rosa-wildfire_00000194,santa-rosa-wildfire,358,,,,,,,OpenStreetMap service unreachable (TimeoutError)
+santa-rosa-wildfire_00000157,santa-rosa-wildfire,271,238,25.3,13.8,1.09,1.6,False,
+socal-fire_00000806,socal-fire,243,,,,,,,OpenStreetMap service unreachable (TimeoutError)
+socal-fire_00000902,socal-fire,243,132,20.0,5.4,1.23,2.0,True,
+socal-fire_00000832,socal-fire,197,155,24.0,29.0,1.1,2.3,True,
