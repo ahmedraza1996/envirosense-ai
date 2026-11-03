@@ -277,6 +277,25 @@ Runs from 2026-10-29 onward also record their git commit and exact command in `c
 - Expected, written before the run: the clean test and hold score stays within 0.01 of the control (0.622 / 0.643), because the extra variety costs capacity; the colour, perspective and rotation rows lose clearly less than for the control; the registration rows are at least as flat as E15. If the clean score drops by more than 0.01 the augmentation strength (`--aug-strength`) is reduced before a decision is taken.
 - Result: pending.
 
+### E19 out-of-fold results over the whole dataset, plain against hazard-conditioned (prepared 2026-11-04, `scripts/next_siamese_cv.sh`, not started)
+- Why: Hafner et al. 2025 (DisasterAdaptiveNet, IJAEOG 143:104756) report that the same Siamese ResNet-34 U-Net that scores 0.739 on the xView2 split scores 0.483 when whole events are held
+  out (damage F1 0.691 to 0.349; minor 0.18, major 0.29), and that a hazard-type conditioning (FiLM on the post-image features, five hazards) lifts the event-held-out score to 0.541
+  (damage F1 0.431) at the same size, but only +0.011 on the xView2 split. All of E14 to E18 are on the xView2 split (same events in training and scoring); the paper also finds that Woolsey
+  fire (tier3) and Socal fire (test/hold) are one fire in overlapping tiles, so our Socal test and hold tiles are probably leaked by training on train+tier3. The app needs the
+  number for a new disaster, and the full dataset to produce it.
+- Setup: the five event-grouped folds of `configs/pair_splits.csv` (11,034 pairs, 19 events; Socal and Woolsey fire together, both tsunamis together). For fold k, train from ImageNet on every
+  pair outside fold k (all four xBD subsets; 10% of those for checkpoint selection) and score fold k per event; `src/oof_report.py` adds the TP/FP/FN counts of the folds, so the pooled
+  score is the xView2 score of the full dataset with every pair scored by a model that never saw its event. Two variants, same recipe (40 epochs, lr 2e-4 cosine, 2 GPUs x batch 2, no
+  robust augmentation): plain, and `--film` (embedding of the hazard type, six hazards plus "unknown", gamma and beta from two small MLPs, identity at the start; 20% of training pairs
+  with the hazard given as unknown). Held-out events whose hazard does not occur in the training pool (both volcanoes in fold 3, both tsunamis in fold 0, the earthquake in fold 4)
+  are scored with the hazard unknown; the conditioned network is also scored with the hazard unknown everywhere. Order: fold 0 plain, fold 0 film, fold 1 plain, ... so the comparison
+  is readable after two folds. Estimated 9 to 10 hours per run from the E16 epoch time (14 min with 2 GPUs), about 45 hours per variant; starts after the E16 and E18 queues.
+- Expected, written before the run: pooled out-of-fold score clearly below the xView2-split numbers (0.62 to 0.64), with minor and major F1 the lowest; the conditioned variant
+  above the plain one by 0.03 to 0.06 in pooled score, mostly through minor and major F1, and equal to it within 0.01 with the hazard unknown. If the conditioned variant gains less than
+  0.02 on folds 0 and 1, the remaining folds of that variant are skipped. Code: `PerilFiLM` and `--film/--holdout-fold` in `src/seg_benchmark.py`, checked by `tests/test_film.py`
+  (starts as the plain network, old checkpoints load, folds disjoint by event, pooled counts equal the whole-set score).
+- Result: pending.
+
 ### X8 street-map offset study (finished 2026-11-02, `app/scripts/measure_offset_study.py`, results `reports/offset_study.md` and `.csv`)
 - Question: how far is each xBD tile from the street map, and how much does that vary between tiles, so that the map offset the app lets an analyst set has a measured size?
 - Setup: 27 hold tiles (3 per event, those with the most buildings). The OpenStreetMap buildings are drawn into the image grid and slid over the image edges (`api/geocal.measure`, the method behind the Align menu); each tile gets a measured east and north offset in metres, how sharp the match is, how much the before and after images disagree, whether the match is called clear, and how many OpenStreetMap buildings were used. Tiles without enough OpenStreetMap buildings are listed with the reason.

@@ -8,6 +8,10 @@ Split (comparable with Gerard et al.): train + tier3 minus 10% of pairs for chec
 official test split, plus hold. Scoring follows DIUx-xView/xView2_scoring exactly.
 
   uv run python src/seg_benchmark.py --name S_r34 --gpu 0 [--mode post] [--eval-test]
+
+Event-held-out evaluation (--holdout-fold k): train on every pair of every event outside fold k (all four xBD subsets), score the pairs of fold k per event.
+Over the five folds every pair is scored once by a model that never saw its event (src/oof_report.py pools them). --film adds the hazard-type conditioning of
+Hafner et al. 2025 (DisasterAdaptiveNet): a feature-wise linear modulation of the post-image features by the hazard type of the event.
 """
 import argparse
 import json
@@ -36,6 +40,27 @@ MEAN = np.array([0.485, 0.456, 0.406], np.float32) * 255
 STD = np.array([0.229, 0.224, 0.225], np.float32) * 255
 DMG_NAMES = ["no-damage", "minor-damage", "major-damage", "destroyed"]
 cv2.setNumThreads(1)
+
+
+PERILS = ["unknown", "fire", "flooding", "wind", "volcano", "earthquake", "tsunami"]   # index 0: hazard not given
+
+
+def pair_info():
+    """pair_id -> (disaster, peril index, fold, official split) from configs/pair_splits.csv (hazard type = its disaster_type)."""
+    import pandas as pd
+    d = pd.read_csv(ROOT / "configs" / "pair_splits.csv")
+    return {r.pair_id: (r.disaster, PERILS.index(r.disaster_type), int(r.fold), r.official_split) for r in d.itertuples()}
+
+
+def peril_batch(pids, info, device, drop=0.0, seen=None):
+    """Hazard index per pair. drop: share replaced by 'unknown' (training, so the model also works without the hazard);
+    seen: hazards present in the training pool, any other is given as 'unknown' (an embedding never trained would be noise)."""
+    v = [info[p][1] if p in info else 0 for p in pids]
+    if seen is not None:
+        v = [x if x in seen else 0 for x in v]
+    if drop > 0:
+        v = [0 if np.random.random() < drop else x for x in v]
+    return torch.tensor(v, dtype=torch.long, device=device)
 
 
 def list_pairs(split):
@@ -95,6 +120,25 @@ class Pairs(Dataset):
             torch.from_numpy(np.asarray(dmg).astype(np.int64)), pid
 
 
+class PerilFiLM(nn.Module):
+    """Feature-wise linear modulation (Perez et al. 2018) of the post-image features by hazard type, as in DisasterAdaptiveNet (Hafner et al. 2025):
+    z' = gamma(e) * z + beta(e) per channel, e the learned embedding of the hazard. The last layers start at zero, so gamma = 1 and beta = 0 at the start
+    and the network begins as the unconditioned one (a checkpoint without conditioning loads and trains on)."""
+
+    def __init__(self, n, dim, hidden=64):
+        super().__init__()
+        self.embed = nn.Embedding(n, hidden)
+        mlp = lambda: nn.Sequential(nn.Linear(hidden, hidden), nn.ReLU(), nn.Linear(hidden, dim))
+        self.gamma, self.beta = mlp(), mlp()
+        for m in (self.gamma[-1], self.beta[-1]):
+            nn.init.zeros_(m.weight)
+            nn.init.zeros_(m.bias)
+
+    def forward(self, z, peril):
+        e = self.embed(peril)
+        return z * (1 + self.gamma(e))[:, :, None, None] + self.beta(e)[:, :, None, None]
+
+
 class SiameseUNet(nn.Module):
     """One U-Net, three ways of seeing the images:
     post   - post image only (3 channels)
@@ -102,16 +146,23 @@ class SiameseUNet(nn.Module):
     paired - the same U-Net applied to pre and post separately, features concatenated (Siamese)
     """
 
-    def __init__(self, encoder="resnet34", feat=16, mode="paired"):
+    def __init__(self, encoder="resnet34", feat=16, mode="paired", film=False, pretrained=True):
         super().__init__()
         self.mode = mode
-        self.unet = smp.Unet(encoder, encoder_weights="imagenet", classes=feat, in_channels=6 if mode == "early" else 3)
+        self.unet = smp.Unet(encoder, encoder_weights="imagenet" if pretrained else None, classes=feat, in_channels=6 if mode == "early" else 3)
         self.head = nn.Conv2d(feat * (2 if mode == "paired" else 1), 5, 1)
+        if film and mode != "paired":
+            raise ValueError("hazard conditioning is defined for the paired (Siamese) mode")
+        self.film = PerilFiLM(len(PERILS), feat) if film else None
 
-    def forward(self, pre, post):
+    def forward(self, pre, post, peril=None):
+        """peril: hazard index per pair (PERILS); None means 'unknown'. Ignored by a network built without film."""
         if self.mode == "paired":
             f = F.relu(self.unet(torch.cat([pre, post])))
-            f = torch.cat(f.chunk(2), dim=1)
+            f_pre, f_post = f.chunk(2)
+            if self.film is not None:
+                f_post = self.film(f_post, torch.zeros(len(pre), dtype=torch.long, device=pre.device) if peril is None else peril)
+            f = torch.cat([f_pre, f_post], dim=1)
         elif self.mode == "early":
             f = F.relu(self.unet(torch.cat([pre, post], dim=1)))
         else:
@@ -154,6 +205,20 @@ class XView2Score:
         return np.array([((pred == c) & (targ == c)).sum(), ((pred == c) & (targ != c)).sum(),
                          ((pred != c) & (targ == c)).sum()])
 
+    def merge(self, other):
+        self.loc += other.loc
+        self.dmg += other.dmg
+        return self
+
+    def counts(self):
+        return {"loc": self.loc.tolist(), "dmg": self.dmg.tolist()}
+
+    @classmethod
+    def from_counts(cls, c):
+        s = cls()
+        s.loc, s.dmg = np.array(c["loc"], np.int64), np.array(c["dmg"], np.int64)
+        return s
+
     def add(self, loc_pred, dmg_pred, loc_t, dmg_t):
         lp, lt = (loc_pred > 0).astype(np.uint8), (loc_t > 0).astype(np.uint8)
         self.loc += self.tpfpfn(lp, lt, 1)
@@ -178,15 +243,17 @@ class XView2Score:
 
 
 @torch.no_grad()
-def evaluate(model, items, device, workers, tta=False):
+def evaluate(model, items, device, workers, tta=False, info=None, seen=None):
+    """Whole-set xView2 score. With a conditioned network and info, the hazard of each pair is given (seen: hazards present in training)."""
     model.eval()
     dl = DataLoader(Pairs(items, train=False), batch_size=2, num_workers=workers)
     sc = XView2Score()
-    for pre, post, loc_t, dmg_t, _ in dl:
+    for pre, post, loc_t, dmg_t, pids in dl:
         pre, post = pre.to(device), post.to(device)
-        loc_logit, dmg_logit = model(pre, post)
+        peril = peril_batch(pids, info, device, seen=seen) if info is not None and model.film is not None else None
+        loc_logit, dmg_logit = model(pre, post, peril)
         if tta:  # average over horizontal flip
-            l2, d2 = model(pre.flip(-1), post.flip(-1))
+            l2, d2 = model(pre.flip(-1), post.flip(-1), peril)
             loc_logit = (loc_logit + l2.flip(-1)) / 2
             dmg_logit = (dmg_logit.softmax(1) + d2.flip(-1).softmax(1)) / 2
         lp = (torch.sigmoid(loc_logit) > 0.5).cpu().numpy()
@@ -195,6 +262,41 @@ def evaluate(model, items, device, workers, tta=False):
             sc.add(lp[b], dp[b], loc_t[b].numpy(), dmg_t[b].numpy())
     model.train()
     return sc.result()
+
+
+@torch.no_grad()
+def evaluate_events(model, items, device, workers, info, seen):
+    """Score held-out pairs per event. With a conditioned network, twice: hazard given (only where the hazard occurs in the training pool; otherwise
+    'unknown') and hazard unknown. Returns {mode: {disaster: XView2Score}}."""
+    model.eval()
+    modes = ("given", "unknown") if model.film is not None else ("given",)
+    scores = {m: {} for m in modes}
+    for pre, post, loc_t, dmg_t, pids in DataLoader(Pairs(items, train=False), batch_size=2, num_workers=workers):
+        pre, post = pre.to(device), post.to(device)
+        for m in modes:
+            peril = peril_batch(pids, info, device, seen=seen) if m == "given" else None
+            loc_logit, dmg_logit = model(pre, post, peril)
+            lp = (torch.sigmoid(loc_logit) > 0.5).cpu().numpy()
+            dp = (dmg_logit.argmax(1) + 1).cpu().numpy()
+            for b, pid in enumerate(pids):
+                scores[m].setdefault(info[pid][0], XView2Score()).add(lp[b], dp[b], loc_t[b].numpy(), dmg_t[b].numpy())
+    model.train()
+    return scores
+
+
+def holdout_record(model, held_items, device, workers, info, seen, fold, n_train):
+    """Per-event and pooled xView2 counts and scores of the held-out fold (what runs/<name>/fold_metrics.json holds)."""
+    rec = {"fold": fold, "film": model.film is not None, "perils_in_training": sorted(PERILS[i] for i in seen),
+           "n_train": n_train, "n_pairs": len(held_items), "modes": {}}
+    peril_of_event = {v[0]: PERILS[v[1]] for v in info.values()}
+    for m, per_event in evaluate_events(model, held_items, device, workers, info, seen).items():
+        tot = XView2Score()
+        for sc in per_event.values():
+            tot.merge(sc)
+        rec["modes"][m] = {"overall": {**tot.result(), **tot.counts()},
+                           "events": {ev: {**sc.result(), **sc.counts(), "peril": peril_of_event[ev]} for ev, sc in per_event.items()}}
+        print(f"fold {fold} [{m}]", json.dumps({k: round(v, 4) for k, v in tot.result().items()}), flush=True)
+    return rec
 
 
 def provenance() -> dict:
@@ -242,6 +344,10 @@ def main():
                    help="robust: rotation by any angle, flip, zoom, a pre-only perspective warp and independent colour changes of pre and post, with the masks following the "
                         "images (src/augment.py); none: the original flip / quarter-turn / brightness augmentation")
     p.add_argument("--aug-strength", type=float, default=1.0, help="scale of the colour, zoom and perspective ranges of --aug robust")
+    p.add_argument("--film", action="store_true", help="hazard-type conditioning (FiLM on the post-image features), paired mode only")
+    p.add_argument("--peril-dropout", type=float, default=0.2, help="with --film: share of training pairs whose hazard is given as 'unknown'")
+    p.add_argument("--holdout-fold", type=int, default=-1,
+                   help="event-held-out run: train on every pair outside this fold of configs/pair_splits.csv (all subsets), score the fold per event")
     p.add_argument("--eval-test", action="store_true")
     p.add_argument("--resume", default="", help="last.pt of an earlier run: continue from its weights and optimizer state; "
                    "--epochs then counts the additional epochs, with a fresh warm-up and cosine cycle starting at --lr")
@@ -264,7 +370,13 @@ def main():
     torch.manual_seed(a.seed)
     out = ROOT / "runs" / a.name
     out.mkdir(parents=True, exist_ok=True)
-    pool = list_pairs("train") + list_pairs("tier3")
+    info = pair_info()
+    if a.holdout_fold >= 0:
+        pool = sorted((v[3], pid) for pid, v in info.items() if v[2] != a.holdout_fold)
+        held_items = sorted((v[3], pid) for pid, v in info.items() if v[2] == a.holdout_fold)
+    else:
+        pool = list_pairs("train") + list_pairs("tier3")
+    seen = {info[pid][1] for _, pid in pool}
     rng = np.random.default_rng(a.seed)
     val_idx = set(rng.choice(len(pool), int(0.1 * len(pool)), replace=False).tolist())
     train_items = [x for i, x in enumerate(pool) if i not in val_idx]
@@ -272,7 +384,7 @@ def main():
 
     torch.cuda.set_per_process_memory_fraction(a.gpu_mem_frac, device)
     torch.backends.cudnn.benchmark = True
-    net = SiameseUNet(a.encoder, mode=a.mode)
+    net = SiameseUNet(a.encoder, mode=a.mode, film=a.film)
     if distributed:  # BatchNorm statistics over the global batch, so results match single-GPU training
         net = nn.SyncBatchNorm.convert_sync_batchnorm(net)
     net = net.to(device)
@@ -319,12 +431,13 @@ def main():
             if sampler is not None:
                 sampler.set_epoch(ep)
             t0, tot, n = time.time(), 0.0, 0
-            for step, (pre, post, loc_t, dmg_t, _) in enumerate(dl):
+            for step, (pre, post, loc_t, dmg_t, pids) in enumerate(dl):
                 if step >= steps_per_epoch:
                     break
                 pre, post = pre.to(device, non_blocking=True), post.to(device, non_blocking=True)
                 loc_t, dmg_t = loc_t.to(device, non_blocking=True), dmg_t.to(device, non_blocking=True)
-                loss = loss_fn(*model(pre, post), loc_t, dmg_t, class_w, a.dice)
+                peril = peril_batch(pids, info, device, a.peril_dropout) if a.film else None
+                loss = loss_fn(*model(pre, post, peril), loc_t, dmg_t, class_w, a.dice)
                 opt.zero_grad(set_to_none=True)
                 loss.backward()
                 opt.step()
@@ -339,7 +452,7 @@ def main():
             if main_proc:  # evaluation and checkpoints on GPU 0 only; the other GPU waits at the barrier
                 torch.save({"model": net.state_dict(), "opt": opt.state_dict(), "epoch": ep, "args": vars(a)}, out / "last.pt")
                 if (ep + 1) % a.eval_every == 0 or ep == end_ep - 1:
-                    r = evaluate(net, val_items, device, a.workers)
+                    r = evaluate(net, val_items, device, a.workers, info=info, seen=seen)
                     rec["val"] = {k: round(v, 4) for k, v in r.items()}
                     if r["score"] > best:
                         best = r["score"]
@@ -356,7 +469,11 @@ def main():
         return
     log.close()
     model = net
-    if a.eval_test:
+    if a.holdout_fold >= 0:
+        model.load_state_dict(torch.load(out / "best.pt", map_location=device)["model"])
+        rec = holdout_record(model, held_items, device, a.workers, info, seen, a.holdout_fold, len(train_items))
+        (out / "fold_metrics.json").write_text(json.dumps(rec, indent=2))
+    if a.eval_test and a.holdout_fold < 0:
         model.load_state_dict(torch.load(out / "best.pt", map_location=device)["model"])
         res = {}
         for split in ("test", "hold"):
