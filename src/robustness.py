@@ -12,6 +12,7 @@ import cv2
 import numpy as np
 import torch
 
+import augment
 import seg_benchmark
 from align import align_pre
 from seg_benchmark import MEAN, ROOT, STD, XBD, Pairs, SiameseUNet, evaluate, list_pairs
@@ -35,13 +36,33 @@ class Perturbed(Pairs):
         loc = load(f"targets/{pid}_pre_disaster_target.png", cv2.IMREAD_UNCHANGED)
         dmg = load(f"targets/{pid}_post_disaster_target.png", cv2.IMREAD_UNCHANGED)
         c = self.cond
+        if c.get("scene_deg"):                                   # the whole scene turned: images and labels together (labels by nearest neighbour)
+            m = cv2.getRotationMatrix2D((511.5, 511.5), c["scene_deg"], 1.0)
+            w = lambda a, f: cv2.warpAffine(np.ascontiguousarray(a), m, (1024, 1024), flags=f, borderMode=cv2.BORDER_CONSTANT)
+            pre, post, loc, dmg = w(pre, cv2.INTER_LINEAR), w(post, cv2.INTER_LINEAR), w(loc, cv2.INTER_NEAREST), w(dmg, cv2.INTER_NEAREST)
         pre = warp(pre, c.get("dx", 0), c.get("dy", 0), c.get("deg", 0), c.get("scale", 1))
+        if c.get("persp"):                                       # pre only: a different viewing angle
+            src = np.float32([[0, 0], [1024, 0], [1024, 1024], [0, 1024]])
+            pre = cv2.warpPerspective(np.ascontiguousarray(pre), cv2.getPerspectiveTransform(src, src + np.float32(c["persp"])), (1024, 1024),
+                                      flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
+        rng = np.random.default_rng(0)
+        for img_key in ("photo_pre", "photo_post"):
+            if c.get(img_key):
+                q = {**NEUTRAL, **c[img_key]}
+                if img_key == "photo_pre":
+                    pre = augment.photo(pre, q, rng)
+                else:
+                    post = augment.photo(post, q, rng)
         if c.get("align"):
             pre, _ = align_pre(pre, post)
         norm = lambda a: torch.from_numpy(((np.asarray(a, np.float32) - MEAN) / STD).transpose(2, 0, 1).copy())
         return norm(pre), norm(post), torch.from_numpy((loc > 0).astype(np.float32)), torch.from_numpy(dmg.astype(np.int64)), pid
 
 
+NEUTRAL = dict(gain=[1, 1, 1], alpha=1.0, beta=0.0, gamma=1.0, sat=1.0, hue=0.0, noise=0.0, blur=0.0, haze=0.0)
+CORNERS = [[26, 18], [-22, 26], [18, -26], [-18, -14]]           # about 2.5% of the tile: the corners move by 14 to 32 px
+
+# the first thirteen are the registration conditions of earlier experiments; the rest (colour, viewing angle, orientation) are new from E18 on
 CONDITIONS = [
     ("as stored (xBD pairs)", {}),
     ("shift 4 px (2 m)", {"dx": 4}), ("shift 8 px (4 m)", {"dx": 8}), ("shift 16 px (8 m)", {"dx": 16}),
@@ -51,6 +72,11 @@ CONDITIONS = [
     ("shift 16 px, auto-aligned", {"dx": 16, "align": True}), ("shift 32 px, auto-aligned", {"dx": 32, "align": True}),
     ("rotate 2 deg, translation-only align", {"deg": 2, "align": True}),
     ("rotate 5 deg, translation-only align", {"deg": 5, "align": True}),
+    ("before image 30% darker", {"photo_pre": {"alpha": 0.7}}), ("after image 30% brighter", {"photo_post": {"alpha": 1.3}}),
+    ("colour cast on after (warm)", {"photo_post": {"gain": [1.12, 1.0, 0.88]}}), ("haze on after (20%)", {"photo_post": {"haze": 0.2}}),
+    ("gamma 0.7 on before", {"photo_pre": {"gamma": 0.7}}), ("before and after in different colour", {"photo_pre": {"gain": [0.9, 1.0, 1.1], "sat": 0.7}, "photo_post": {"gain": [1.1, 1.0, 0.9], "sat": 1.3}}),
+    ("viewing angle: before warped (perspective 2.5%)", {"persp": CORNERS}),
+    ("whole scene rotated 30 deg", {"scene_deg": 30}), ("whole scene rotated 90 deg", {"scene_deg": 90}),
 ]
 
 

@@ -29,6 +29,8 @@ import torch.nn as nn  # noqa: E402
 import torch.nn.functional as F  # noqa: E402
 from torch.utils.data import DataLoader, Dataset  # noqa: E402
 
+import augment  # noqa: E402
+
 XBD = ROOT / "data" / "xbd"
 MEAN = np.array([0.485, 0.456, 0.406], np.float32) * 255
 STD = np.array([0.229, 0.224, 0.225], np.float32) * 255
@@ -57,9 +59,11 @@ def misalign(img, rng, max_px, max_deg, max_scale):
 
 
 class Pairs(Dataset):
-    def __init__(self, items, crop=512, train=True, mis=None):
-        """mis = (probability, max px, max degrees, max zoom fraction) of a random pre-image misregistration, or None."""
-        self.items, self.crop, self.train, self.mis = items, crop, train, mis
+    def __init__(self, items, crop=512, train=True, mis=None, aug=None):
+        """mis = (probability, max px, max degrees, max zoom fraction) of a random pre-image misregistration, or None.
+        aug = an augment.AugConfig (any-angle rotation, flip, zoom, pre-only perspective, colour; the masks follow the images), or None for the
+        original flip / quarter-turn / brightness augmentation."""
+        self.items, self.crop, self.train, self.mis, self.aug = items, crop, train, mis, aug
 
     def __len__(self):
         return len(self.items)
@@ -75,14 +79,17 @@ class Pairs(Dataset):
             rng = np.random.default_rng()
             if self.mis and rng.random() < self.mis[0]:
                 pre = misalign(pre, rng, *self.mis[1:])
-            y, x = rng.integers(0, 1024 - self.crop + 1, 2)
-            sl = (slice(y, y + self.crop), slice(x, x + self.crop))
-            pre, post, loc, dmg = pre[sl], post[sl], loc[sl], dmg[sl]
-            k, flip = int(rng.integers(4)), rng.random() < 0.5
-            geo = lambda a: np.rot90(a[:, ::-1] if flip else a, k)
-            pre, post, loc, dmg = map(geo, (pre, post, loc, dmg))
-            jitter = lambda a: a.astype(np.float32) * rng.uniform(0.85, 1.15) + rng.uniform(-15, 15)
-            pre, post = jitter(pre), jitter(post)
+            if self.aug is not None:
+                pre, post, loc, dmg = augment.apply(pre, post, loc, dmg, augment.sample(self.aug, rng, self.crop), self.crop, rng)
+            else:
+                y, x = rng.integers(0, 1024 - self.crop + 1, 2)
+                sl = (slice(y, y + self.crop), slice(x, x + self.crop))
+                pre, post, loc, dmg = pre[sl], post[sl], loc[sl], dmg[sl]
+                k, flip = int(rng.integers(4)), rng.random() < 0.5
+                geo = lambda a: np.rot90(a[:, ::-1] if flip else a, k)
+                pre, post, loc, dmg = map(geo, (pre, post, loc, dmg))
+                jitter = lambda a: a.astype(np.float32) * rng.uniform(0.85, 1.15) + rng.uniform(-15, 15)
+                pre, post = jitter(pre), jitter(post)
         norm = lambda a: torch.from_numpy(((np.asarray(a, np.float32) - MEAN) / STD).transpose(2, 0, 1).copy())
         return norm(pre), norm(post), torch.from_numpy((np.asarray(loc) > 0).astype(np.float32)), \
             torch.from_numpy(np.asarray(dmg).astype(np.int64)), pid
@@ -231,6 +238,10 @@ def main():
     p.add_argument("--misalign-scale", type=float, default=0.04)
     p.add_argument("--class-boost", default="1,1,1,1",
                    help="extra multipliers on the inverse-frequency damage class weights (no, minor, major, destroyed)")
+    p.add_argument("--aug", choices=["none", "robust"], default="none",
+                   help="robust: rotation by any angle, flip, zoom, a pre-only perspective warp and independent colour changes of pre and post, with the masks following the "
+                        "images (src/augment.py); none: the original flip / quarter-turn / brightness augmentation")
+    p.add_argument("--aug-strength", type=float, default=1.0, help="scale of the colour, zoom and perspective ranges of --aug robust")
     p.add_argument("--eval-test", action="store_true")
     p.add_argument("--resume", default="", help="last.pt of an earlier run: continue from its weights and optimizer state; "
                    "--epochs then counts the additional epochs, with a fresh warm-up and cosine cycle starting at --lr")
@@ -283,7 +294,7 @@ def main():
             g.pop("initial_lr", None)
         del resume_ck
     mis = (a.misalign_p, a.misalign_px, a.misalign_deg, a.misalign_scale) if a.misalign_p > 0 else None
-    train_ds = Pairs(train_items, a.crop, True, mis)
+    train_ds = Pairs(train_items, a.crop, True, mis, augment.AugConfig.preset(a.aug, a.aug_strength))
     sampler = torch.utils.data.DistributedSampler(train_ds, seed=a.seed, drop_last=True) if distributed else None
     dl = DataLoader(train_ds, batch_size=a.bs // world, shuffle=sampler is None, sampler=sampler,
                     num_workers=a.workers, drop_last=True, pin_memory=True, persistent_workers=True)
