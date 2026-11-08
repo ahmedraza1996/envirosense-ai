@@ -24,6 +24,7 @@ import numpy as np
 @dataclass
 class AugConfig:
     rot_deg: float = 180.0      # rotation about the crop centre, uniform in +-rot_deg (180 = any orientation)
+    quarter: bool = False       # rotate by a multiple of 90 degrees only (no interpolation, no empty corners); rot_deg is then ignored
     flip: bool = True
     zoom: float = 0.10          # zoom factor 1 +- zoom (ground resolution varies between captures)
     persp: float = 0.025        # pre-only perspective: each corner moves by up to this fraction of the crop
@@ -39,6 +40,8 @@ class AugConfig:
             return None
         if name == "robust":
             return AugConfig(color=strength, persp=0.025 * strength, zoom=0.10 * strength)
+        if name == "colour":   # the original geometry (flip, quarter turns, crop inside the tile) plus independent colour changes of pre and post
+            return AugConfig(quarter=True, zoom=0.0, persp=0.0, persp_p=0.0, color=strength)
         raise ValueError(f"unknown augmentation preset {name!r}")
 
 
@@ -58,12 +61,16 @@ def sample_photo(rng, cfg: AugConfig) -> dict:
 def sample(cfg: AugConfig, rng: np.random.Generator, crop: int, tile: int = 1024) -> dict:
     """Parameters of one augmentation: where the crop is taken, how the scene is rotated, flipped and zoomed, the pre-only perspective
     (corner offsets in pixels of the crop) and the colour change of each image."""
-    margin = int(crop * 0.4)
-    cx, cy = (float(rng.uniform(margin, tile - margin)) for _ in range(2))
+    if cfg.quarter and cfg.zoom == 0:   # the crop stays inside the tile, as in the original pipeline
+        cx, cy = (float(rng.integers(0, tile - crop + 1)) + (crop - 1) / 2 for _ in range(2))
+    else:
+        margin = int(crop * 0.4)
+        cx, cy = (float(rng.uniform(margin, tile - margin)) for _ in range(2))
     persp = None
     if cfg.persp > 0 and rng.random() < cfg.persp_p:
         persp = (rng.uniform(-cfg.persp, cfg.persp, (4, 2)) * crop).round(2).tolist()
-    return {"centre": [cx, cy], "angle": float(rng.uniform(-cfg.rot_deg, cfg.rot_deg)), "zoom": _around_one(rng, cfg.zoom, 1.0),
+    angle = float(90 * rng.integers(4)) if cfg.quarter else float(rng.uniform(-cfg.rot_deg, cfg.rot_deg))
+    return {"centre": [cx, cy], "angle": angle, "zoom": _around_one(rng, cfg.zoom, 1.0),
             "flip": bool(cfg.flip and rng.random() < 0.5), "persp": persp, "pre": sample_photo(rng, cfg), "post": sample_photo(rng, cfg)}
 
 

@@ -112,3 +112,15 @@ def test_pairs_without_aug_keep_the_original_path():
     sys.modules.pop("seg_benchmark", None)
     src = inspect.getsource(__import__("seg_benchmark").Pairs.__getitem__)
     assert "if self.aug is not None" in src and "rng.integers(0, 1024 - self.crop + 1, 2)" in src and "rng.uniform(0.85, 1.15)" in src
+
+
+def test_colour_preset_keeps_the_crop_inside_the_tile_and_only_quarter_turns():
+    cfg = augment.AugConfig.preset("colour", 0.5)
+    rng = np.random.default_rng(3)
+    ones = np.ones((1024, 1024), np.uint8)
+    img = np.full((1024, 1024, 3), 100, np.uint8)
+    for _ in range(200):
+        p = augment.sample(cfg, rng, 512)
+        assert p["angle"] in (0.0, 90.0, 180.0, 270.0) and p["zoom"] == 1.0 and p["persp"] is None
+        _, _, loc, dmg = augment.apply(img, img, ones, ones, p, 512, rng)
+        assert loc.min() == 1 and dmg.min() == 1          # no empty ground: the crop never leaves the tile

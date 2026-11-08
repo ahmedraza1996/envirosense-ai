@@ -340,9 +340,9 @@ def main():
     p.add_argument("--misalign-scale", type=float, default=0.04)
     p.add_argument("--class-boost", default="1,1,1,1",
                    help="extra multipliers on the inverse-frequency damage class weights (no, minor, major, destroyed)")
-    p.add_argument("--aug", choices=["none", "robust"], default="none",
+    p.add_argument("--aug", choices=["none", "robust", "colour"], default="none",
                    help="robust: rotation by any angle, flip, zoom, a pre-only perspective warp and independent colour changes of pre and post, with the masks following the "
-                        "images (src/augment.py); none: the original flip / quarter-turn / brightness augmentation")
+                        "images (src/augment.py); colour: the original geometry plus independent colour changes of pre and post; none: the original flip / quarter-turn / brightness augmentation")
     p.add_argument("--aug-strength", type=float, default=1.0, help="scale of the colour, zoom and perspective ranges of --aug robust")
     p.add_argument("--film", action="store_true", help="hazard-type conditioning (FiLM on the post-image features), paired mode only")
     p.add_argument("--peril-dropout", type=float, default=0.2, help="with --film: share of training pairs whose hazard is given as 'unknown'")

@@ -254,6 +254,20 @@ Runs from 2026-10-29 onward also record their git commit and exact command in `c
   single run will reach 0.625.
 - Interruption (2026-11-03): the server rebooted during the control run (last epoch written 101 of 80 to 109); no other run had started. The control was continued from its own `last.pt` at epoch 102 with the cosine cycle where it stopped (`--cycle-offset 22`, `scripts/next_siamese_ablate_resume.sh`), then the other two start from E14 as planned. The data order after epoch 101 differs from an uninterrupted run, so the control is the same recipe but not bit-for-bit repeatable. The offset study (X8) finished before the reboot.
 - Result so far (control, `S_r34_paired_ctl`, one run, 2026-11-03): test 0.622 (loc 0.794, minor 0.346, major 0.602, destroyed 0.683), hold 0.643 (loc 0.795, minor 0.399, major 0.589, destroyed 0.706); E14 was 0.591 / 0.623 and E15 0.625 / 0.644. So 30 more epochs on the E14 recipe give E15's score: the score gain of E15 over E14 is not evidence for its two changes. What the changes did do: E15 has the higher minor-class F1 (0.37 against 0.346 on test, from the class weight) and lower localisation (0.776 against 0.794) and destroyed F1 (0.64 against 0.683). Registration robustness on the 156-tile subset (score kept relative to its own stored score): shift 16 px, control 0.79 against E15 0.89 against E14 0.80; rotation 5 deg, control 0.57 against E15 0.77 against E14 0.57. The control is as fragile as E14; the flat robustness curves of E15 come from the changes, most probably the misalignment augmentation (the augmentation-only run will say). The augmentation-only and weight-only runs are still to come; one seed each, so differences of a few thousandths are not distinguishable from seed noise (seed repeats are WP-M3).
+- Result, all three runs (2026-11-08; test / hold; then minor, major, destroyed F1 and localisation on test):
+  control 0.622 / 0.643 (minor 0.346, major 0.602, destroyed 0.683, loc 0.794); augmentation only (`S_r34_paired_aug`) 0.622 / 0.643 (0.359, 0.615, 0.645, loc 0.780);
+  weight only (`S_r34_paired_wgt`) 0.606 / 0.631 (0.319, 0.624, 0.685, loc 0.792); E15 (both) 0.625 / 0.644 (0.371, 0.636, 0.636, loc 0.776).
+  Robustness on the 156-tile subset (score; control, E15, augmentation only, weight only): unmoved 0.644, 0.628, 0.651, 0.623; shift 16 px 0.509, 0.558, 0.578, 0.495;
+  shift 32 px 0.377, 0.485, 0.499, 0.368; rotation 5 deg 0.369, 0.482, 0.486, 0.352; zoom 3% 0.537, 0.571, 0.590, 0.514; before warped by perspective 2.5% 0.465, 0.541, 0.557, 0.440;
+  before and after in different colour 0.497, 0.513, 0.434, 0.492.
+- Reading: (1) the misalignment augmentation is what made E15 robust: the augmentation-only run is as robust as E15 or more on every shift, rotation, zoom and
+  perspective row, with the same clean score as the control. (2) The minor-class weight on its own did not help: it lowered the score (0.606 against 0.622) and the
+  minor F1 (0.319 against 0.346). The earlier reading in this entry, that E15's higher minor F1 came from the weight, is therefore wrong; the augmentation-only run already
+  raises minor F1 to 0.359, and the combination gives 0.371, so the weight helps only together with the augmentation, if at all (single seeds, differences of about 0.01).
+  (3) The augmentation-only run has the weakest result when the two dates differ in colour (0.434 against 0.497 for the control). (4) Localisation drops a little with
+  the augmentation (0.780 against 0.794) and destroyed F1 falls (0.645 against 0.683).
+- Conclusion: the augmentation-only recipe is the best candidate so far (clean score equal to the best, most robust to misregistration). It becomes the proposed default,
+  to be approved through the change-control workflow; E15 stays available. The weight change is dropped. Colour difference between the dates is its open weakness (see E18).
 
 ### E17 calibration of the damage head (2026-11-02, evaluation only, `src/calibrate.py`)
 - Why: the app flags structures below 60% confidence for review, and the proposal (2.8, control V4) asks for confidence that means something. Is the damage head calibrated, and
@@ -275,6 +289,22 @@ Runs from 2026-10-29 onward also record their git commit and exact command in `c
 - What it does (all training only): rotation of pre, post and both masks by any angle with one matrix, flip and zoom (masks by nearest neighbour, so class ids are not blended; ground outside the tile is empty and unlabelled); a perspective warp of the pre image only, with the labels kept in the post frame; independent colour changes of pre and post (brightness, contrast, gamma, white balance, saturation, hue, noise, blur, haze). Checked by `tests/test_augment.py` (49 tests: the mask is where the buildings are after any angle, zoom and flip; a quarter turn equals numpy `rot90`; perspective moves only pre; colour never touches masks; sampling is reproducible) and by eye on real tiles (`reports/aug_examples.jpg`, outlines drawn from the augmented masks).
 - Setup: the same recipe as the E16 control (continue E14 for 30 epochs, cosine lr 8e-5, same validation pairs) with `--aug robust` and E15's pre-image misregistration (`--misalign-p 0.6 --misalign-px 24 --misalign-deg 4 --misalign-scale 0.04`). Starts after the E16 queue ends. Test, hold and the robustness table are scored afterwards; the robustness table has new rows (before darker, after brighter, colour cast, haze, gamma, different colour for the two dates, perspective 2.5%, whole scene rotated 30 and 90 degrees), and the control and E15 are re-scored on the same rows.
 - Expected, written before the run: the clean test and hold score stays within 0.01 of the control (0.622 / 0.643), because the extra variety costs capacity; the colour, perspective and rotation rows lose clearly less than for the control; the registration rows are at least as flat as E15. If the clean score drops by more than 0.01 the augmentation strength (`--aug-strength`) is reduced before a decision is taken.
+- Result (2026-11-08): test 0.575, hold 0.588 (minor 0.305, major 0.592, destroyed 0.615, loc 0.745), 0.047 / 0.055 below the control. On the 156-tile subset it is the
+  only model that holds up when the two dates differ in colour (0.550 against 0.434 to 0.513 for the others) and it loses the least under the whole-scene rotations
+  relative to its own clean score, but in absolute terms it is below the augmentation-only run on every row except the colour-difference one.
+- Conclusion: the expectation failed on the clean score (more than 0.01 lower), so by the rule written above the augmentation is too strong. Next: a milder run that
+  keeps E16's misalignment augmentation and adds only the independent colour changes of pre and post at reduced strength (`--aug-strength 0.5`), without any-angle
+  rotation, zoom or perspective, to fix the colour weakness of the augmentation-only model without its cost. Single seed.
+
+### E18b misalignment augmentation plus mild colour (started 2026-11-08, `scripts/next_siamese_colour.sh`, run `S_r34_paired_augcol`)
+- Why: E16 made the misalignment-augmentation-only recipe the best candidate (clean score equal to the best, most robust to misregistration), but it is the weakest model when
+  the two dates differ in colour (0.434 against 0.497 for the control). E18 fixed that (0.550) but its any-angle rotation, zoom and perspective cost about 0.05 of clean score.
+- Setup: the E16 augmentation-only recipe (continue E14 for 30 epochs, cosine lr 8e-5, pre-image misregistration p 0.6, 24 px, 4 degrees, 4%) plus `--aug colour
+  --aug-strength 0.5`: the original geometry (flips, quarter turns, crop inside the tile, checked by `tests/test_augment.py`) and independent colour changes of pre and
+  post at half the E18 strength. Test, hold and the robustness table afterwards. Single seed.
+- Expected, written before the run: clean test and hold within 0.01 of the augmentation-only run (0.622 / 0.643); the different-colour row clearly above 0.434 (at least
+  0.50); the shift, rotation, zoom and perspective rows within 0.02 of the augmentation-only run. If the clean score drops by more than 0.01, colour augmentation at this
+  strength is not worth it and the augmentation-only recipe stays the candidate.
 - Result: pending.
 
 ### E19 out-of-fold results over the whole dataset, plain against hazard-conditioned (prepared 2026-11-04, `scripts/next_siamese_cv.sh`, not started)
