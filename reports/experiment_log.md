@@ -305,7 +305,12 @@ Runs from 2026-10-29 onward also record their git commit and exact command in `c
 - Expected, written before the run: clean test and hold within 0.01 of the augmentation-only run (0.622 / 0.643); the different-colour row clearly above 0.434 (at least
   0.50); the shift, rotation, zoom and perspective rows within 0.02 of the augmentation-only run. If the clean score drops by more than 0.01, colour augmentation at this
   strength is not worth it and the augmentation-only recipe stays the candidate.
-- Result: pending.
+- Result (2026-11-08): test 0.574, hold 0.607 (minor 0.298, major 0.612, destroyed 0.623, loc 0.751), 0.048 / 0.036 below the augmentation-only run. On the 156-tile
+  subset the different-colour row rose from 0.434 to 0.485 (target 0.50 not reached); every other row is lower than for the augmentation-only run (unmoved 0.615
+  against 0.651, shift 32 px 0.480 against 0.499, rotation 5 deg 0.475 against 0.486, perspective 0.529 against 0.557).
+- Conclusion: the expectation failed. Even at half strength the colour changes cost about 0.04 to 0.05 of clean score, as in E18, so the cost comes from the colour
+  part, not only from E18's geometry. The augmentation-only recipe (`S_r34_paired_aug`) stays the candidate; colour robustness is left to input checks (a warning
+  when the two images differ strongly in colour) rather than training. Next: the strong-baseline replication (`notebooks/strong_baseline_replication.ipynb`).
 
 ### E19 out-of-fold results over the whole dataset, plain against hazard-conditioned (prepared 2026-11-04, `scripts/next_siamese_cv.sh`, not started)
 - Why: Hafner et al. 2025 (DisasterAdaptiveNet, IJAEOG 143:104756) report that the same Siamese ResNet-34 U-Net that scores 0.739 on the xView2 split scores 0.483 when whole events are held
