@@ -53,7 +53,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 CFG = dict(                      # configs/base.yaml + strong_baseline_xview2.yaml, and the values the code actually uses
     seed=321, lr=2e-4, weight_decay=0.01, batch_size=16, epochs=40, milestones=[5, 11, 17, 23, 29, 33], gamma=0.5,
     crop=512, class_weights=[0.2] * 5, loc_threshold=0.38, tta_all_flips=True, val_fraction=0.1,
-    micro_batch=8, val_batch=8, workers=3, gpu_mem_fraction=0.6)
+    micro_batch=8, val_batch=8, workers=2, gpu_mem_fraction=0.6)
 if SMOKE:
     CFG.update(epochs=2, micro_batch=4, val_batch=4, gpu_mem_fraction=0.5, workers=1)   # one GPU carrying the per-GPU load of the full run
 ACCUM = CFG['batch_size'] // CFG['micro_batch']
