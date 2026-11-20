@@ -17,3 +17,7 @@ app/
 demo_set/*/*.tif
 demo_set/*/*.jpg
 .env.db
+
+# model release files and predict.py output
+release/
+predictions/
