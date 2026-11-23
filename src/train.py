@@ -72,8 +72,11 @@ def provenance() -> dict:
     import subprocess
     import sys
     from datetime import datetime, timezone
+    import hashlib
     git = lambda *a: subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True, text=True).stdout.strip()
+    splits = ROOT / "configs" / "pair_splits.csv"      # the frozen assignment of every pair to train / validation / test: its hash proves which split was used
     return {"git_commit": git("rev-parse", "HEAD"), "git_dirty_src": bool(git("status", "--porcelain", "src")),
+            "splits_sha256": hashlib.sha256(splits.read_bytes()).hexdigest() if splits.exists() else None,
             "command": " ".join(sys.argv), "started_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")}
 
 

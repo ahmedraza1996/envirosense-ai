@@ -304,8 +304,11 @@ def provenance() -> dict:
     import subprocess
     import sys
     from datetime import datetime, timezone
+    import hashlib
     git = lambda *a: subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True, text=True).stdout.strip()
+    splits = ROOT / "configs" / "pair_splits.csv"      # the frozen assignment of every pair to train / validation / test: its hash proves which split was used
     return {"git_commit": git("rev-parse", "HEAD"), "git_dirty_src": bool(git("status", "--porcelain", "src")),
+            "splits_sha256": hashlib.sha256(splits.read_bytes()).hexdigest() if splits.exists() else None,
             "command": " ".join(sys.argv), "started_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")}
 
 
@@ -482,6 +485,8 @@ def main():
             print(split, json.dumps({k: round(v, 4) for k, v in res[split].items()}), flush=True)
             print(split + "_tta", json.dumps({k: round(v, 4) for k, v in res[split + "_tta"].items()}), flush=True)
         (out / "test_metrics.json").write_text(json.dumps(res, indent=2))
+        import model_card                                  # the card is written from the run's own records (governance: control T2)
+        model_card.write(out)
 
 
 if __name__ == "__main__":
