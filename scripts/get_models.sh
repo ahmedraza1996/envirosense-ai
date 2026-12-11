@@ -13,4 +13,7 @@ gh release download "$TAG" -R "$REPO" -D release --clobber
 if command -v sha256sum >/dev/null; then (cd release && sha256sum -c SHA256SUMS); else (cd release && shasum -a 256 -c SHA256SUMS); fi
 for f in release/S_*.tar.gz; do tar -xzf "$f" -C runs; done
 [ -f release/demo_set_images.tar.gz ] && tar -xzf release/demo_set_images.tar.gz
+# the final model, also as models/final/best.pt (its settings, metrics and model card are in git)
+[ -f runs/S_r34_paired_mis/best.pt ] && mkdir -p models/final && cp runs/S_r34_paired_mis/best.pt models/final/best.pt
 echo "models in runs/:"; ls runs | grep -v '^app$' || true
+echo "final model: models/final/best.pt"

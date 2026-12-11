@@ -1,0 +1,245 @@
+{
+  "n_pairs": 156,
+  "registration_accepted": {
+    "unmoved pair": 0.564,
+    "shift 16 px (8 m)": 0.564,
+    "shift 32 px (16 m)": 0.571,
+    "rotate 2 deg": 0.571,
+    "rotate 5 deg": 0.564,
+    "zoom 3%": 0.571,
+    "rotate 3 deg + zoom 3% + shift 22 px": 0.571
+  },
+  "results": [
+    {
+      "condition": "unmoved pair",
+      "strategy": "none",
+      "score": 0.6281289398081462,
+      "loc_f1": 0.7715161450006416,
+      "dmg_f1": 0.566677280439934,
+      "no-damage": 0.7758888418375619,
+      "minor-damage": 0.3823479018132129,
+      "major-damage": 0.5571179619948183,
+      "destroyed": 0.7355702864826817
+    },
+    {
+      "condition": "unmoved pair",
+      "strategy": "phase correlation",
+      "score": 0.6016611219350348,
+      "loc_f1": 0.7421087712500275,
+      "dmg_f1": 0.5414692722286095,
+      "no-damage": 0.7363443919667139,
+      "minor-damage": 0.35809531330893907,
+      "major-damage": 0.5421116431563014,
+      "destroyed": 0.7183540710044719
+    },
+    {
+      "condition": "unmoved pair",
+      "strategy": "learned",
+      "score": 0.6009575989134007,
+      "loc_f1": 0.7381167161486334,
+      "dmg_f1": 0.542175120098301,
+      "no-damage": 0.7343356740181906,
+      "minor-damage": 0.36113449619134175,
+      "major-damage": 0.5388534697691151,
+      "destroyed": 0.7188626128538801
+    },
+    {
+      "condition": "shift 16 px (8 m)",
+      "strategy": "none",
+      "score": 0.5584905412558024,
+      "loc_f1": 0.6721431058529687,
+      "dmg_f1": 0.5097822992855884,
+      "no-damage": 0.7344730418130208,
+      "minor-damage": 0.34850423112095724,
+      "major-damage": 0.4876535996001508,
+      "destroyed": 0.6390015406617245
+    },
+    {
+      "condition": "shift 16 px (8 m)",
+      "strategy": "phase correlation",
+      "score": 0.5989888777180954,
+      "loc_f1": 0.7384969291660572,
+      "dmg_f1": 0.5391997128118261,
+      "no-damage": 0.734958878657547,
+      "minor-damage": 0.35602590875305273,
+      "major-damage": 0.5408485206797995,
+      "destroyed": 0.7142523130365076
+    },
+    {
+      "condition": "shift 16 px (8 m)",
+      "strategy": "learned",
+      "score": 0.5977578439857815,
+      "loc_f1": 0.7358144798604643,
+      "dmg_f1": 0.5385907143252031,
+      "no-damage": 0.7312459589148588,
+      "minor-damage": 0.35740722155020166,
+      "major-damage": 0.5384637040846394,
+      "destroyed": 0.7121433598614044
+    },
+    {
+      "condition": "shift 32 px (16 m)",
+      "strategy": "none",
+      "score": 0.485132128425725,
+      "loc_f1": 0.585697512498717,
+      "dmg_f1": 0.4420326781087284,
+      "no-damage": 0.6815633256076666,
+      "minor-damage": 0.3085323408107837,
+      "major-damage": 0.41511788450796266,
+      "destroyed": 0.5176502550482802
+    },
+    {
+      "condition": "shift 32 px (16 m)",
+      "strategy": "phase correlation",
+      "score": 0.5948017195979929,
+      "loc_f1": 0.7345651662798187,
+      "dmg_f1": 0.5349030995914962,
+      "no-damage": 0.732224500595042,
+      "minor-damage": 0.3535050365732156,
+      "major-damage": 0.5369371606440889,
+      "destroyed": 0.703692828369831
+    },
+    {
+      "condition": "shift 32 px (16 m)",
+      "strategy": "learned",
+      "score": 0.5898263609818516,
+      "loc_f1": 0.728109596007848,
+      "dmg_f1": 0.5305621173992817,
+      "no-damage": 0.722999852103916,
+      "minor-damage": 0.3539765730363515,
+      "major-damage": 0.5258962280839192,
+      "destroyed": 0.6995444928220461
+    },
+    {
+      "condition": "rotate 2 deg",
+      "strategy": "none",
+      "score": 0.5619271741466381,
+      "loc_f1": 0.6846959105631897,
+      "dmg_f1": 0.5093120013966875,
+      "no-damage": 0.7226047094665488,
+      "minor-damage": 0.34045924499153246,
+      "major-damage": 0.5032944958336419,
+      "destroyed": 0.6469355347998591
+    },
+    {
+      "condition": "rotate 2 deg",
+      "strategy": "phase correlation",
+      "score": 0.5473597099420107,
+      "loc_f1": 0.6766093734427056,
+      "dmg_f1": 0.4919669970131415,
+      "no-damage": 0.6958706956854638,
+      "minor-damage": 0.3249730937665841,
+      "major-damage": 0.4851080101410103,
+      "destroyed": 0.643077765809558
+    },
+    {
+      "condition": "rotate 2 deg",
+      "strategy": "learned",
+      "score": 0.5790682759393257,
+      "loc_f1": 0.7236940568201531,
+      "dmg_f1": 0.5170857984189713,
+      "no-damage": 0.7061305543861562,
+      "minor-damage": 0.3341777815850953,
+      "major-damage": 0.5331990809977882,
+      "destroyed": 0.6888870683107963
+    },
+    {
+      "condition": "rotate 5 deg",
+      "strategy": "none",
+      "score": 0.4818457057345424,
+      "loc_f1": 0.590776284349594,
+      "dmg_f1": 0.4351611720423774,
+      "no-damage": 0.663971561784138,
+      "minor-damage": 0.3048281055898147,
+      "major-damage": 0.40995391107424056,
+      "destroyed": 0.5086224680812047
+    },
+    {
+      "condition": "rotate 5 deg",
+      "strategy": "phase correlation",
+      "score": 0.48028004197590757,
+      "loc_f1": 0.5909267422218533,
+      "dmg_f1": 0.432860027584788,
+      "no-damage": 0.6600049320254807,
+      "minor-damage": 0.30038863800426413,
+      "major-damage": 0.4096853802654031,
+      "destroyed": 0.5112925854759508
+    },
+    {
+      "condition": "rotate 5 deg",
+      "strategy": "learned",
+      "score": 0.5547169657881817,
+      "loc_f1": 0.700550772987314,
+      "dmg_f1": 0.4922167627028393,
+      "no-damage": 0.7035144611602883,
+      "minor-damage": 0.316217798517473,
+      "major-damage": 0.48839261930415356,
+      "destroyed": 0.6688183879304292
+    },
+    {
+      "condition": "zoom 3%",
+      "strategy": "none",
+      "score": 0.5705823441501631,
+      "loc_f1": 0.6959025698792353,
+      "dmg_f1": 0.5168736759805607,
+      "no-damage": 0.7225845228394192,
+      "minor-damage": 0.34520201833778735,
+      "major-damage": 0.5144176619244929,
+      "destroyed": 0.6604453098409834
+    },
+    {
+      "condition": "zoom 3%",
+      "strategy": "phase correlation",
+      "score": 0.5589766748020908,
+      "loc_f1": 0.689626279485753,
+      "dmg_f1": 0.5029839870805214,
+      "no-damage": 0.6941202004507718,
+      "minor-damage": 0.33043071012738806,
+      "major-damage": 0.5085072675181832,
+      "destroyed": 0.658331803272743
+    },
+    {
+      "condition": "zoom 3%",
+      "strategy": "learned",
+      "score": 0.572983667070756,
+      "loc_f1": 0.7172826378715015,
+      "dmg_f1": 0.5111412510132937,
+      "no-damage": 0.6958491594200532,
+      "minor-damage": 0.3356234996526059,
+      "major-damage": 0.5158531616453848,
+      "destroyed": 0.68004820651278
+    },
+    {
+      "condition": "rotate 3 deg + zoom 3% + shift 22 px",
+      "strategy": "none",
+      "score": 0.4906426786794146,
+      "loc_f1": 0.6066229112732264,
+      "dmg_f1": 0.44093686471063803,
+      "no-damage": 0.6677085623387313,
+      "minor-damage": 0.30230323501150164,
+      "major-damage": 0.4196837738711473,
+      "destroyed": 0.5309903727890267
+    },
+    {
+      "condition": "rotate 3 deg + zoom 3% + shift 22 px",
+      "strategy": "phase correlation",
+      "score": 0.49686040990442815,
+      "loc_f1": 0.6157824768040185,
+      "dmg_f1": 0.4458938098046037,
+      "no-damage": 0.6700344790064946,
+      "minor-damage": 0.306831619188845,
+      "major-damage": 0.4210835615239381,
+      "destroyed": 0.5421920102900046
+    },
+    {
+      "condition": "rotate 3 deg + zoom 3% + shift 22 px",
+      "strategy": "learned",
+      "score": 0.5521593722335684,
+      "loc_f1": 0.6965875894051231,
+      "dmg_f1": 0.4902615648743306,
+      "no-damage": 0.6885694882091327,
+      "minor-damage": 0.31618154228169404,
+      "major-damage": 0.4981781346110012,
+      "destroyed": 0.6507924474554155
+    }
+  ]
+}

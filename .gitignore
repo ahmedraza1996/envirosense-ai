@@ -21,3 +21,8 @@ demo_set/*/*.jpg
 # model release files and predict.py output
 release/
 predictions/
+
+# local secrets (never commit)
+.env
+.env.*
+!.env.example
