@@ -1,0 +1,33 @@
+........................................................................ [ 62%]
+............................................                             [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/a2a/utils/telemetry.py:119
+  /home/araza/envirosense/.venv/lib/python3.12/site-packages/a2a/utils/telemetry.py:119: DeprecationWarning: Legacy A2A tracing is deprecated and will be removed soon. Use a2a.plugins.otel.OpenTelemetryPlugin, or set OTEL_INSTRUMENTATION_A2A_SDK_ENABLED=false.
+    warnings.warn(
+
+app/api/main.py:397
+  /home/araza/envirosense/app/api/main.py:397: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+.venv/lib/python3.12/site-packages/fastapi/applications.py:4723
+  /home/araza/envirosense/.venv/lib/python3.12/site-packages/fastapi/applications.py:4723: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+app/tests/test_access.py::test_sign_in_is_required_and_every_route_has_a_rule
+app/tests/test_access.py::test_sign_in_is_required_and_every_route_has_a_rule
+  /home/araza/envirosense/.venv/lib/python3.12/site-packages/alembic/config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+116 passed, 5 warnings in 296.03s (0:04:56)
+terminate called without an active exception

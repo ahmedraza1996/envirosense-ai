@@ -1,0 +1,6 @@
+test {'score': np.float64(0.2967), 'loc_f1': np.float64(0.6568), 'dmg_f1': np.float64(0.1424), 'no-damage': np.float64(0.3568), 'minor-damage': np.float64(0.055), 'major-damage': np.float64(0.2136), 'destroyed': np.float64(0.4104)}
+test_aligned {'score': np.float64(0.2658), 'loc_f1': np.float64(0.6104), 'dmg_f1': np.float64(0.118), 'no-damage': np.float64(0.3319), 'minor-damage': np.float64(0.0426), 'major-damage': np.float64(0.1968), 'destroyed': np.float64(0.429)}
+hold {'score': np.float64(0.3177), 'loc_f1': np.float64(0.6651), 'dmg_f1': np.float64(0.1688), 'no-damage': np.float64(0.3817), 'minor-damage': np.float64(0.0689), 'major-damage': np.float64(0.2297), 'destroyed': np.float64(0.4504)}
+hold_aligned {'score': np.float64(0.2879), 'loc_f1': np.float64(0.6201), 'dmg_f1': np.float64(0.1454), 'no-damage': np.float64(0.349), 'minor-damage': np.float64(0.0562), 'major-damage': np.float64(0.2171), 'destroyed': np.float64(0.446)}
+test shift applied on 876/933 pairs; median 3.4 px, 90th pct 9.3 px, max 40.0 px
+hold shift applied on 884/933 pairs; median 3.7 px, 90th pct 10.4 px, max 41.5 px

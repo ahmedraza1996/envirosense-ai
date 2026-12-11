@@ -1,0 +1,50 @@
+  150 of 200 pairs
+/home/araza/envirosense/src/calibrate.py:79: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  T = float(logt.exp())
+{
+ "run": "S_r34_paired_ext",
+ "temperature": 1.0476,
+ "n_pairs": 200,
+ "n_pixels": 1375090,
+ "accuracy_pixels": 0.7723,
+ "ece_before": 0.0555,
+ "ece_after": 0.0579,
+ "nll_before": 0.5962,
+ "nll_after": 0.5957,
+ "mean_confidence_before": 0.761,
+ "mean_confidence_after": 0.752,
+ "note": "validation pairs of the training pool (seed 0), target building pixels only; argmax is unchanged by temperature scaling"
+}
+{'threshold': 0.0, 'coverage': 1.0, 'error_rate_kept': 0.2277}
+{'threshold': 0.4, 'coverage': 0.9843, 'error_rate_kept': 0.2203}
+{'threshold': 0.5, 'coverage': 0.8883, 'error_rate_kept': 0.1802}
+{'threshold': 0.6, 'coverage': 0.725, 'error_rate_kept': 0.1065}
+{'threshold': 0.7, 'coverage': 0.5876, 'error_rate_kept': 0.0432}
+{'threshold': 0.8, 'coverage': 0.4749, 'error_rate_kept': 0.0168}
+{'threshold': 0.9, 'coverage': 0.3157, 'error_rate_kept': 0.0107}
+  150 of 200 pairs
+/home/araza/envirosense/src/calibrate.py:79: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  T = float(logt.exp())
+{
+ "run": "S_r34_paired_mis",
+ "temperature": 1.1337,
+ "n_pairs": 200,
+ "n_pixels": 1375090,
+ "accuracy_pixels": 0.7645,
+ "ece_before": 0.056,
+ "ece_after": 0.0577,
+ "nll_before": 0.5955,
+ "nll_after": 0.5918,
+ "mean_confidence_before": 0.7789,
+ "mean_confidence_after": 0.7547,
+ "note": "validation pairs of the training pool (seed 0), target building pixels only; argmax is unchanged by temperature scaling"
+}
+{'threshold': 0.0, 'coverage': 1.0, 'error_rate_kept': 0.2355}
+{'threshold': 0.4, 'coverage': 0.9871, 'error_rate_kept': 0.2296}
+{'threshold': 0.5, 'coverage': 0.9106, 'error_rate_kept': 0.2013}
+{'threshold': 0.6, 'coverage': 0.7525, 'error_rate_kept': 0.1363}
+{'threshold': 0.7, 'coverage': 0.5924, 'error_rate_kept': 0.061}
+{'threshold': 0.8, 'coverage': 0.457, 'error_rate_kept': 0.0139}
+{'threshold': 0.9, 'coverage': 0.3064, 'error_rate_kept': 0.0047}

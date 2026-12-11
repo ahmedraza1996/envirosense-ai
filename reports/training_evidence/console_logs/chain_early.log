@@ -1,0 +1,61 @@
+E11 finished Thu Oct 29 03:50:31 UTC 2026
+wrote reports/experiments_table.md and 11 detail pages in reports/experiments/
+
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+*****************************************
+/home/araza/envirosense/.venv/lib/python3.12/site-packages/torch/utils/data/dataloader.py:431: UserWarning: This DataLoader will create 2 worker processes in total. Our suggested max number of worker in current system is 1, which is smaller than what this DataLoader is going to create. Please be aware that excessive worker creation might get DataLoader running slow or even freeze, lower the worker number to avoid potential slowness/freeze if necessary.
+  self.check_worker_number_rationality()
+train 8252 pairs | val 916 | 2063 steps/epoch | 2 GPU(s), global batch 4
+/home/araza/envirosense/.venv/lib/python3.12/site-packages/torch/utils/data/dataloader.py:437: UserWarning: This DataLoader will create 2 worker processes in total. Our suggested max number of worker in current system is 1, which is smaller than what this DataLoader is going to create. Please be aware that excessive worker creation might get DataLoader running slow or even freeze, lower the worker number to avoid potential slowness/freeze if necessary.
+  self.check_worker_number_rationality()
+{"epoch": 0, "loss": 2.6915, "lr": 0.0001996917333733128, "train_min": 12.0, "gpu_peak_gb": 6.85, "ram_avail_gb": 13.1}
+/home/araza/envirosense/.venv/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)
+/home/araza/envirosense/.venv/lib/python3.12/site-packages/torch/utils/data/dataloader.py:431: UserWarning: This DataLoader will create 2 worker processes in total. Our suggested max number of worker in current system is 1, which is smaller than what this DataLoader is going to create. Please be aware that excessive worker creation might get DataLoader running slow or even freeze, lower the worker number to avoid potential slowness/freeze if necessary.
+  self.check_worker_number_rationality()
+{"epoch": 1, "loss": 2.4649, "lr": 0.00019876883405951377, "train_min": 11.7, "gpu_peak_gb": 6.85, "ram_avail_gb": 13.1, "val": {"score": 0.186, "loc_f1": 0.6199, "dmg_f1": 0.0, "no-damage": 0.0, "minor-damage": 0.0, "major-damage": 0.1299, "destroyed": 0.1127}}
+{"epoch": 2, "loss": 2.3753, "lr": 0.00019723699203976766, "train_min": 11.8, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.1}
+{"epoch": 3, "loss": 2.2707, "lr": 0.00019510565162951537, "train_min": 11.8, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.1, "val": {"score": 0.1972, "loc_f1": 0.6554, "dmg_f1": 0.0008, "no-damage": 0.6352, "minor-damage": 0.0002, "major-damage": 0.129, "destroyed": 0.1083}}
+{"epoch": 4, "loss": 2.2567, "lr": 0.0001923879532511287, "train_min": 11.9, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.1}
+{"epoch": 5, "loss": 2.2208, "lr": 0.0001891006524188368, "train_min": 11.7, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.1, "val": {"score": 0.1957, "loc_f1": 0.6523, "dmg_f1": 0.0, "no-damage": 0.6278, "minor-damage": 0.0, "major-damage": 0.1286, "destroyed": 0.1395}}
+{"epoch": 6, "loss": 2.0777, "lr": 0.00018526401643540922, "train_min": 11.9, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0}
+{"epoch": 7, "loss": 2.0887, "lr": 0.00018090169943749476, "train_min": 11.7, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.1, "val": {"score": 0.1858, "loc_f1": 0.6192, "dmg_f1": 0.0, "no-damage": 0.4422, "minor-damage": 0.0, "major-damage": 0.1492, "destroyed": 0.1177}}
+{"epoch": 8, "loss": 2.0003, "lr": 0.0001760405965600031, "train_min": 11.7, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0}
+{"epoch": 9, "loss": 1.9028, "lr": 0.00017071067811865476, "train_min": 11.7, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0, "val": {"score": 0.2094, "loc_f1": 0.6982, "dmg_f1": 0.0, "no-damage": 0.2606, "minor-damage": 0.0, "major-damage": 0.1668, "destroyed": 0.1283}}
+{"epoch": 10, "loss": 1.8898, "lr": 0.00016494480483301836, "train_min": 11.4, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0}
+{"epoch": 11, "loss": 1.9351, "lr": 0.00015877852522924735, "train_min": 11.4, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0, "val": {"score": 0.2089, "loc_f1": 0.6962, "dmg_f1": 0.0, "no-damage": 0.302, "minor-damage": 0.0, "major-damage": 0.1631, "destroyed": 0.4477}}
+{"epoch": 12, "loss": 1.9282, "lr": 0.0001522498564715949, "train_min": 11.3, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.1}
+{"epoch": 13, "loss": 1.9168, "lr": 0.00014539904997395468, "train_min": 11.4, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0, "val": {"score": 0.1776, "loc_f1": 0.5918, "dmg_f1": 0.0001, "no-damage": 0.5168, "minor-damage": 0.0, "major-damage": 0.1479, "destroyed": 0.3472}}
+{"epoch": 14, "loss": 1.8061, "lr": 0.000138268343236509, "train_min": 11.5, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0}
+{"epoch": 15, "loss": 1.8056, "lr": 0.00013090169943749476, "train_min": 11.6, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0, "val": {"score": 0.2275, "loc_f1": 0.6884, "dmg_f1": 0.03, "no-damage": 0.311, "minor-damage": 0.0084, "major-damage": 0.165, "destroyed": 0.1941}}
+{"epoch": 16, "loss": 1.8041, "lr": 0.00012334453638559057, "train_min": 11.5, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0}
+{"epoch": 17, "loss": 1.8055, "lr": 0.0001156434465040231, "train_min": 11.4, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0, "val": {"score": 0.2165, "loc_f1": 0.7216, "dmg_f1": 0.0, "no-damage": 0.5424, "minor-damage": 0.0, "major-damage": 0.1996, "destroyed": 0.4175}}
+{"epoch": 18, "loss": 1.7448, "lr": 0.0001078459095727845, "train_min": 11.6, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0}
+{"epoch": 19, "loss": 1.7107, "lr": 0.0001, "train_min": 11.5, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0, "val": {"score": 0.2246, "loc_f1": 0.6788, "dmg_f1": 0.0299, "no-damage": 0.568, "minor-damage": 0.008, "major-damage": 0.2102, "destroyed": 0.3548}}
+{"epoch": 20, "loss": 1.7253, "lr": 9.215409042721552e-05, "train_min": 11.5, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0}
+{"epoch": 21, "loss": 1.6452, "lr": 8.435655349597689e-05, "train_min": 11.6, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0, "val": {"score": 0.3034, "loc_f1": 0.6671, "dmg_f1": 0.1475, "no-damage": 0.3662, "minor-damage": 0.0662, "major-damage": 0.1574, "destroyed": 0.3425}}
+{"epoch": 22, "loss": 1.7338, "lr": 7.665546361440947e-05, "train_min": 11.5, "gpu_peak_gb": 9.05, "ram_avail_gb": 12.6}
+{"epoch": 23, "loss": 1.6954, "lr": 6.909830056250529e-05, "train_min": 11.5, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0, "val": {"score": 0.2533, "loc_f1": 0.7355, "dmg_f1": 0.0466, "no-damage": 0.6263, "minor-damage": 0.0128, "major-damage": 0.238, "destroyed": 0.5098}}
+{"epoch": 24, "loss": 1.6632, "lr": 6.173165676349103e-05, "train_min": 11.3, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0}
+{"epoch": 25, "loss": 1.6554, "lr": 5.4600950026045326e-05, "train_min": 11.3, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0, "val": {"score": 0.2328, "loc_f1": 0.7105, "dmg_f1": 0.0281, "no-damage": 0.3066, "minor-damage": 0.0077, "major-damage": 0.1589, "destroyed": 0.4452}}
+{"epoch": 26, "loss": 1.6336, "lr": 4.7750143528405126e-05, "train_min": 11.6, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0}
+{"epoch": 27, "loss": 1.7301, "lr": 4.12214747707527e-05, "train_min": 11.8, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0, "val": {"score": 0.3101, "loc_f1": 0.7198, "dmg_f1": 0.1346, "no-damage": 0.6655, "minor-damage": 0.0452, "major-damage": 0.2589, "destroyed": 0.4515}}
+{"epoch": 28, "loss": 1.6605, "lr": 3.5055195166981645e-05, "train_min": 11.7, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0}
+{"epoch": 29, "loss": 1.6073, "lr": 2.9289321881345254e-05, "train_min": 11.6, "gpu_peak_gb": 9.05, "ram_avail_gb": 12.3, "val": {"score": 0.3498, "loc_f1": 0.6988, "dmg_f1": 0.2003, "no-damage": 0.5059, "minor-damage": 0.0861, "major-damage": 0.2372, "destroyed": 0.4616}}
+{"epoch": 30, "loss": 1.606, "lr": 2.3959403439996907e-05, "train_min": 11.5, "gpu_peak_gb": 9.05, "ram_avail_gb": 12.5}
+{"epoch": 31, "loss": 1.6397, "lr": 1.9098300562505266e-05, "train_min": 11.5, "gpu_peak_gb": 9.05, "ram_avail_gb": 12.7, "val": {"score": 0.3134, "loc_f1": 0.7338, "dmg_f1": 0.1332, "no-damage": 0.5517, "minor-damage": 0.0455, "major-damage": 0.2323, "destroyed": 0.5209}}
+{"epoch": 32, "loss": 1.5611, "lr": 1.4735983564590783e-05, "train_min": 11.4, "gpu_peak_gb": 9.05, "ram_avail_gb": 12.9}
+{"epoch": 33, "loss": 1.6084, "lr": 1.0899347581163221e-05, "train_min": 11.4, "gpu_peak_gb": 9.05, "ram_avail_gb": 12.9, "val": {"score": 0.2656, "loc_f1": 0.6918, "dmg_f1": 0.0829, "no-damage": 0.5319, "minor-damage": 0.025, "major-damage": 0.2262, "destroyed": 0.4938}}
+{"epoch": 34, "loss": 1.545, "lr": 7.612046748871327e-06, "train_min": 11.5, "gpu_peak_gb": 9.05, "ram_avail_gb": 12.9}
+{"epoch": 35, "loss": 1.4942, "lr": 4.8943483704846475e-06, "train_min": 11.5, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0, "val": {"score": 0.3303, "loc_f1": 0.7119, "dmg_f1": 0.1667, "no-damage": 0.5131, "minor-damage": 0.063, "major-damage": 0.2336, "destroyed": 0.5308}}
+{"epoch": 36, "loss": 1.5746, "lr": 2.7630079602323442e-06, "train_min": 11.4, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0}
+{"epoch": 37, "loss": 1.565, "lr": 1.231165940486234e-06, "train_min": 11.5, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0, "val": {"score": 0.3285, "loc_f1": 0.7312, "dmg_f1": 0.1559, "no-damage": 0.5443, "minor-damage": 0.0558, "major-damage": 0.2447, "destroyed": 0.5535}}
+{"epoch": 38, "loss": 1.5875, "lr": 3.0826662668720364e-07, "train_min": 11.4, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0}
+{"epoch": 39, "loss": 1.4977, "lr": 0.0, "train_min": 11.3, "gpu_peak_gb": 9.05, "ram_avail_gb": 13.0, "val": {"score": 0.3436, "loc_f1": 0.7396, "dmg_f1": 0.1738, "no-damage": 0.5835, "minor-damage": 0.0641, "major-damage": 0.2585, "destroyed": 0.5491}}
+test {"score": 0.2967, "loc_f1": 0.6568, "dmg_f1": 0.1424, "no-damage": 0.3568, "minor-damage": 0.055, "major-damage": 0.2136, "destroyed": 0.4104}
+test_tta {"score": 0.2929, "loc_f1": 0.6517, "dmg_f1": 0.1392, "no-damage": 0.3568, "minor-damage": 0.0531, "major-damage": 0.2141, "destroyed": 0.4116}
+hold {"score": 0.3177, "loc_f1": 0.6651, "dmg_f1": 0.1688, "no-damage": 0.3817, "minor-damage": 0.0689, "major-damage": 0.2297, "destroyed": 0.4504}
+hold_tta {"score": 0.313, "loc_f1": 0.6616, "dmg_f1": 0.1636, "no-damage": 0.3828, "minor-damage": 0.0655, "major-damage": 0.2307, "destroyed": 0.447}
+S_r34_early finished Thu Oct 29 13:07:34 UTC 2026 exit 0
+wrote reports/experiments_table.md and 12 detail pages in reports/experiments/

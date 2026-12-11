@@ -1,0 +1,85 @@
+156 tiles, 7 conditions; registration device cuda:1
+  25 registrations, 36s
+  50 registrations, 82s
+  75 registrations, 114s
+  100 registrations, 152s
+  125 registrations, 195s
+  150 registrations, 230s
+  175 registrations, 264s
+  200 registrations, 298s
+  225 registrations, 333s
+  250 registrations, 372s
+  275 registrations, 421s
+  300 registrations, 474s
+  325 registrations, 525s
+  350 registrations, 573s
+  375 registrations, 615s
+  400 registrations, 662s
+  425 registrations, 701s
+  450 registrations, 735s
+  475 registrations, 774s
+  500 registrations, 814s
+  525 registrations, 849s
+  550 registrations, 901s
+  575 registrations, 944s
+  600 registrations, 990s
+  625 registrations, 1033s
+  650 registrations, 1071s
+  675 registrations, 1117s
+  700 registrations, 1166s
+  725 registrations, 1214s
+  750 registrations, 1253s
+  775 registrations, 1290s
+  800 registrations, 1329s
+  825 registrations, 1371s
+  850 registrations, 1409s
+  875 registrations, 1446s
+  900 registrations, 1487s
+  925 registrations, 1532s
+  950 registrations, 1567s
+  975 registrations, 1603s
+  1000 registrations, 1643s
+  1025 registrations, 1687s
+registration accepted for 620 of 1092 moved pairs
+S_r34_paired_ext   unmoved pair                             none               score 0.628 loc 0.777 dmg 0.564
+S_r34_paired_ext   unmoved pair                             phase correlation  score 0.582 loc 0.721 dmg 0.523
+S_r34_paired_ext   unmoved pair                             learned            score 0.575 loc 0.712 dmg 0.516
+S_r34_paired_ext   shift 16 px (8 m)                        none               score 0.502 loc 0.583 dmg 0.468
+S_r34_paired_ext   shift 16 px (8 m)                        phase correlation  score 0.578 loc 0.714 dmg 0.520
+S_r34_paired_ext   shift 16 px (8 m)                        learned            score 0.573 loc 0.708 dmg 0.515
+S_r34_paired_ext   shift 32 px (16 m)                       none               score 0.377 loc 0.420 dmg 0.358
+S_r34_paired_ext   shift 32 px (16 m)                       phase correlation  score 0.573 loc 0.708 dmg 0.515
+S_r34_paired_ext   shift 32 px (16 m)                       learned            score 0.566 loc 0.696 dmg 0.511
+S_r34_paired_ext   rotate 2 deg                             none               score 0.498 loc 0.594 dmg 0.457
+S_r34_paired_ext   rotate 2 deg                             phase correlation  score 0.478 loc 0.581 dmg 0.434
+S_r34_paired_ext   rotate 2 deg                             learned            score 0.534 loc 0.680 dmg 0.472
+S_r34_paired_ext   rotate 5 deg                             none               score 0.358 loc 0.409 dmg 0.336
+S_r34_paired_ext   rotate 5 deg                             phase correlation  score 0.356 loc 0.412 dmg 0.332
+S_r34_paired_ext   rotate 5 deg                             learned            score 0.500 loc 0.645 dmg 0.438
+S_r34_paired_ext   zoom 3%                                  none               score 0.519 loc 0.623 dmg 0.474
+S_r34_paired_ext   zoom 3%                                  phase correlation  score 0.496 loc 0.607 dmg 0.449
+S_r34_paired_ext   zoom 3%                                  learned            score 0.529 loc 0.670 dmg 0.469
+S_r34_paired_ext   rotate 3 deg + zoom 3% + shift 22 px     none               score 0.387 loc 0.442 dmg 0.364
+S_r34_paired_ext   rotate 3 deg + zoom 3% + shift 22 px     phase correlation  score 0.391 loc 0.466 dmg 0.360
+S_r34_paired_ext   rotate 3 deg + zoom 3% + shift 22 px     learned            score 0.501 loc 0.638 dmg 0.443
+S_r34_paired_mis   unmoved pair                             none               score 0.628 loc 0.772 dmg 0.567
+S_r34_paired_mis   unmoved pair                             phase correlation  score 0.602 loc 0.742 dmg 0.541
+S_r34_paired_mis   unmoved pair                             learned            score 0.601 loc 0.738 dmg 0.542
+S_r34_paired_mis   shift 16 px (8 m)                        none               score 0.558 loc 0.672 dmg 0.510
+S_r34_paired_mis   shift 16 px (8 m)                        phase correlation  score 0.599 loc 0.738 dmg 0.539
+S_r34_paired_mis   shift 16 px (8 m)                        learned            score 0.598 loc 0.736 dmg 0.539
+S_r34_paired_mis   shift 32 px (16 m)                       none               score 0.485 loc 0.586 dmg 0.442
+S_r34_paired_mis   shift 32 px (16 m)                       phase correlation  score 0.595 loc 0.735 dmg 0.535
+S_r34_paired_mis   shift 32 px (16 m)                       learned            score 0.590 loc 0.728 dmg 0.531
+S_r34_paired_mis   rotate 2 deg                             none               score 0.562 loc 0.685 dmg 0.509
+S_r34_paired_mis   rotate 2 deg                             phase correlation  score 0.547 loc 0.677 dmg 0.492
+S_r34_paired_mis   rotate 2 deg                             learned            score 0.579 loc 0.724 dmg 0.517
+S_r34_paired_mis   rotate 5 deg                             none               score 0.482 loc 0.591 dmg 0.435
+S_r34_paired_mis   rotate 5 deg                             phase correlation  score 0.480 loc 0.591 dmg 0.433
+S_r34_paired_mis   rotate 5 deg                             learned            score 0.555 loc 0.701 dmg 0.492
+S_r34_paired_mis   zoom 3%                                  none               score 0.571 loc 0.696 dmg 0.517
+S_r34_paired_mis   zoom 3%                                  phase correlation  score 0.559 loc 0.690 dmg 0.503
+S_r34_paired_mis   zoom 3%                                  learned            score 0.573 loc 0.717 dmg 0.511
+S_r34_paired_mis   rotate 3 deg + zoom 3% + shift 22 px     none               score 0.491 loc 0.607 dmg 0.441
+S_r34_paired_mis   rotate 3 deg + zoom 3% + shift 22 px     phase correlation  score 0.497 loc 0.616 dmg 0.446
+S_r34_paired_mis   rotate 3 deg + zoom 3% + shift 22 px     learned            score 0.552 loc 0.697 dmg 0.490

@@ -1,0 +1,45 @@
+train 8252 pairs | val 916 | 2063 steps/epoch
+{"epoch": 0, "loss": 3.117, "train_min": 13.8, "gpu_peak_gb": 7.31, "ram_avail_gb": 14.7}
+{"epoch": 1, "loss": 2.878, "train_min": 13.3, "gpu_peak_gb": 7.31, "ram_avail_gb": 14.8, "val": {"score": 0.163, "loc_f1": 0.5433, "dmg_f1": 0.0, "no-damage": 0.0296, "minor-damage": 0.0, "major-damage": 0.1147, "destroyed": 0.0}}
+{"epoch": 2, "loss": 2.7182, "train_min": 13.7, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7}
+{"epoch": 3, "loss": 2.6056, "train_min": 12.9, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7, "val": {"score": 0.091, "loc_f1": 0.3034, "dmg_f1": 0.0, "no-damage": 0.1737, "minor-damage": 0.083, "major-damage": 0.0298, "destroyed": 0.0}}
+{"epoch": 4, "loss": 2.6873, "train_min": 14.0, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7}
+{"epoch": 5, "loss": 2.6174, "train_min": 13.5, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7, "val": {"score": 0.1589, "loc_f1": 0.5297, "dmg_f1": 0.0, "no-damage": 0.7625, "minor-damage": 0.0, "major-damage": 0.0669, "destroyed": 0.0}}
+{"epoch": 6, "loss": 2.5447, "train_min": 13.9, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7}
+{"epoch": 7, "loss": 2.512, "train_min": 13.8, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7, "val": {"score": 0.175, "loc_f1": 0.5833, "dmg_f1": 0.0, "no-damage": 0.7805, "minor-damage": 0.0, "major-damage": 0.0732, "destroyed": 0.0011}}
+{"epoch": 8, "loss": 2.5625, "train_min": 13.9, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7}
+{"epoch": 9, "loss": 2.5317, "train_min": 13.3, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7, "val": {"score": 0.1834, "loc_f1": 0.6113, "dmg_f1": 0.0, "no-damage": 0.7153, "minor-damage": 0.0, "major-damage": 0.1456, "destroyed": 0.0868}}
+{"epoch": 10, "loss": 2.5022, "train_min": 13.9, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7}
+{"epoch": 11, "loss": 2.4535, "train_min": 13.3, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7, "val": {"score": 0.3296, "loc_f1": 0.6439, "dmg_f1": 0.1949, "no-damage": 0.4957, "minor-damage": 0.1527, "major-damage": 0.1459, "destroyed": 0.1959}}
+{"epoch": 12, "loss": 2.4401, "train_min": 13.7, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7}
+{"epoch": 13, "loss": 2.4269, "train_min": 13.4, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7, "val": {"score": 0.338, "loc_f1": 0.6523, "dmg_f1": 0.2033, "no-damage": 0.6465, "minor-damage": 0.123, "major-damage": 0.1407, "destroyed": 0.3459}}
+{"epoch": 14, "loss": 2.3566, "train_min": 14.0, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7}
+{"epoch": 15, "loss": 2.3808, "train_min": 13.3, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7, "val": {"score": 0.3517, "loc_f1": 0.6382, "dmg_f1": 0.2289, "no-damage": 0.7327, "minor-damage": 0.1522, "major-damage": 0.1365, "destroyed": 0.4522}}
+{"epoch": 16, "loss": 2.3712, "train_min": 13.7, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7}
+{"epoch": 17, "loss": 2.3467, "train_min": 13.7, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7, "val": {"score": 0.3006, "loc_f1": 0.6586, "dmg_f1": 0.1472, "no-damage": 0.4665, "minor-damage": 0.1845, "major-damage": 0.1053, "destroyed": 0.0989}}
+{"epoch": 18, "loss": 2.3484, "train_min": 13.6, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7}
+{"epoch": 19, "loss": 2.2858, "train_min": 13.1, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7, "val": {"score": 0.3163, "loc_f1": 0.6665, "dmg_f1": 0.1662, "no-damage": 0.6553, "minor-damage": 0.1941, "major-damage": 0.1003, "destroyed": 0.1349}}
+{"epoch": 20, "loss": 2.3381, "train_min": 13.5, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7}
+{"epoch": 21, "loss": 2.2499, "train_min": 13.5, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7, "val": {"score": 0.3157, "loc_f1": 0.6612, "dmg_f1": 0.1676, "no-damage": 0.6702, "minor-damage": 0.115, "major-damage": 0.1804, "destroyed": 0.1228}}
+{"epoch": 22, "loss": 2.2421, "train_min": 13.9, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7}
+{"epoch": 23, "loss": 2.2301, "train_min": 13.2, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7, "val": {"score": 0.3384, "loc_f1": 0.6738, "dmg_f1": 0.1946, "no-damage": 0.5206, "minor-damage": 0.0891, "major-damage": 0.1809, "destroyed": 0.531}}
+{"epoch": 24, "loss": 2.2487, "train_min": 13.4, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7}
+{"epoch": 25, "loss": 2.2433, "train_min": 13.0, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7, "val": {"score": 0.3193, "loc_f1": 0.6846, "dmg_f1": 0.1627, "no-damage": 0.4761, "minor-damage": 0.0669, "major-damage": 0.2049, "destroyed": 0.3765}}
+{"epoch": 26, "loss": 2.1918, "train_min": 13.6, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7}
+{"epoch": 27, "loss": 2.1681, "train_min": 13.2, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7, "val": {"score": 0.3507, "loc_f1": 0.6817, "dmg_f1": 0.2088, "no-damage": 0.5277, "minor-damage": 0.1424, "major-damage": 0.2198, "destroyed": 0.1758}}
+{"epoch": 28, "loss": 2.1365, "train_min": 13.9, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7}
+{"epoch": 29, "loss": 2.1445, "train_min": 13.6, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7, "val": {"score": 0.3999, "loc_f1": 0.6683, "dmg_f1": 0.2849, "no-damage": 0.6439, "minor-damage": 0.1535, "major-damage": 0.2346, "destroyed": 0.5844}}
+{"epoch": 30, "loss": 2.1546, "train_min": 14.0, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7}
+{"epoch": 31, "loss": 2.1219, "train_min": 13.4, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7, "val": {"score": 0.3953, "loc_f1": 0.6643, "dmg_f1": 0.2801, "no-damage": 0.6215, "minor-damage": 0.1598, "major-damage": 0.2302, "destroyed": 0.4822}}
+{"epoch": 32, "loss": 2.051, "train_min": 13.5, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7}
+{"epoch": 33, "loss": 2.0981, "train_min": 13.6, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7, "val": {"score": 0.3813, "loc_f1": 0.6582, "dmg_f1": 0.2627, "no-damage": 0.6127, "minor-damage": 0.1483, "major-damage": 0.2599, "destroyed": 0.3329}}
+{"epoch": 34, "loss": 2.0775, "train_min": 14.0, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7}
+{"epoch": 35, "loss": 2.0956, "train_min": 13.3, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7, "val": {"score": 0.3915, "loc_f1": 0.671, "dmg_f1": 0.2717, "no-damage": 0.547, "minor-damage": 0.144, "major-damage": 0.2625, "destroyed": 0.4678}}
+{"epoch": 36, "loss": 2.0833, "train_min": 13.5, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7}
+{"epoch": 37, "loss": 2.0881, "train_min": 13.1, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7, "val": {"score": 0.3879, "loc_f1": 0.6677, "dmg_f1": 0.268, "no-damage": 0.5676, "minor-damage": 0.1417, "major-damage": 0.2626, "destroyed": 0.4356}}
+{"epoch": 38, "loss": 2.0373, "train_min": 13.4, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7}
+{"epoch": 39, "loss": 2.065, "train_min": 13.3, "gpu_peak_gb": 8.94, "ram_avail_gb": 14.7, "val": {"score": 0.386, "loc_f1": 0.6724, "dmg_f1": 0.2633, "no-damage": 0.5503, "minor-damage": 0.1349, "major-damage": 0.2666, "destroyed": 0.4526}}
+test {"score": 0.3469, "loc_f1": 0.6494, "dmg_f1": 0.2173, "no-damage": 0.5293, "minor-damage": 0.1321, "major-damage": 0.1422, "destroyed": 0.5218}
+test_tta {"score": 0.347, "loc_f1": 0.6481, "dmg_f1": 0.218, "no-damage": 0.5288, "minor-damage": 0.133, "major-damage": 0.1421, "destroyed": 0.5251}
+hold {"score": 0.369, "loc_f1": 0.651, "dmg_f1": 0.2481, "no-damage": 0.5492, "minor-damage": 0.1568, "major-damage": 0.1625, "destroyed": 0.5641}
+hold_tta {"score": 0.3708, "loc_f1": 0.6503, "dmg_f1": 0.251, "no-damage": 0.5501, "minor-damage": 0.1567, "major-damage": 0.1677, "destroyed": 0.564}

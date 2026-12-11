@@ -158,6 +158,14 @@ the official split and unseen-event fold 3. YOLO segmentation baselines are in `
 Only `best.pt` (the weights at the best validation score) is kept for each run. The `last.pt` files, which also hold the optimiser state and
 are only needed to resume training, stay on the training server.
 
+## Proof of training
+
+[`reports/training_evidence/`](reports/training_evidence/README.md) holds what the training runs wrote themselves on the training server
+(2 × Tesla P40): for every model the exact command, code version, start time and per-epoch log (loss, minutes, GPU memory, validation
+scores), the console output of the jobs, the executed notebooks with their outputs, the commit history, and the SHA-256 of every weight file.
+Its summary table and training curves are generated from those records by `scripts/make_training_evidence.py`. About 213 GPU hours over 20
+models. To check that downloaded weights are the trained ones: `shasum -a 256 -c reports/training_evidence/weights_SHA256SUMS` from the models folder.
+
 ## Layout
 
 | Folder | What is in it | In git |
@@ -165,7 +173,7 @@ are only needed to resume training, stay on the training server.
 | `src/` | data, models, training, evaluation | yes |
 | `scripts/` | set-up, model download, prediction, long-job helpers | yes |
 | `notebooks/` | ablation study, strong-baseline replication, training demo | yes |
-| `reports/` | experiment log, audit, results tables | yes |
+| `reports/` | experiment log, audit, results tables, training evidence | yes |
 | `configs/` | frozen data splits, archive checksums | yes |
 | `models/final/` | the final model, its settings, metrics and model card | the weights: no (release) |
 | `runs/` | every trained model and its metrics | no (release) |

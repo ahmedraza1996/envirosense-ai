@@ -1,0 +1,59 @@
+9da717c 2026-11-23T15:19:07+05:00 Runs record the data-split hash and write their own model card (src/model_card.py) for the model registry and release gate
+34ead33 2026-11-20T14:30:23+05:00 Ablation notebook (every full-image model scored the same way: scores, robustness, calibration, per hazard and disaster, confusion, pictures); simple set-up: quick start in the README, PyPI torch on macOS, model download from the GitHub release, predict.py for one image pair
+ecb852f 2026-11-11T13:38:43+05:00 Replication: resume up to 3 times after a crash; 2 loader workers to leave host memory
+4f00a33 2026-11-09T14:53:25+05:00 E18b detail page and table; script that runs the replication notebook
+bc1bdef 2026-11-09T14:52:59+05:00 E18b result: mild colour augmentation still costs 0.05 of clean score; the augmentation-only recipe stays the candidate
+f68e9ff 2026-11-09T13:54:33+05:00 Strong baseline replication notebook (Hafner, Gerard et al. 2025): their model, loss, augmentation, sampling, schedule, inference and score, copied from the authors' code
+bb2a1df 2026-11-08T15:36:49+05:00 E16 and E18 results; E18b prepared: misalignment augmentation plus mild colour (--aug colour preset, quarter turns, crop inside the tile)
+58d8e1a 2026-11-04T03:54:32+05:00 E19 prepared: hazard-type conditioning (FiLM) and event-held-out cross-validation over the whole dataset
+515baad 2026-11-03T20:34:17+05:00 X8 street-map offset study: results and log entry
+88b17b7 2026-11-03T20:15:59+05:00 Robust augmentation (any orientation, colour, pre-only viewing angle, masks follow the images) with tests and QA figure; robustness table with colour, perspective and orientation rows; E16 control result; E18 queued
+9bc2309 2026-11-03T18:53:25+05:00 Database set-up: PostgreSQL bootstrap, backup and restore-check scripts; SQLAlchemy, Alembic, psycopg
+3a136c6 2026-11-03T14:47:59+05:00 E16: resume the interrupted control run mid-cycle (--cycle-offset), resume script, log note
+638c92a 2026-11-03T14:24:37+05:00 Notebook: run live on the server; mini training now learns (160 pairs, 8 epochs, threshold 0.3), engine loaded for inference, demo path; stored outputs
+01b50c4 2026-11-03T04:04:38+05:00 Notebook: training, curves, hyperparameters, validation and image inference demo
+3a8fc2c 2026-11-02T18:36:14+05:00 E17 calibration, calibration script, offset-study script, control matrix status
+76cce20 2026-11-02T18:15:01+05:00 E16: ablation queue (control, augmentation only, class weight only)
+5be5446 2026-11-02T18:12:44+05:00 E15c: registration effect on the damage score (156 tiles, E14 and E15)
+2878b72 2026-11-02T17:21:22+05:00 E15 result, E15c entry, experiments table, demo-set README corrections
+fcd1d81 2026-11-02T09:01:31+05:00 E15b: final numbers (11 tiles)
+4b9ca78 2026-11-02T09:00:05+05:00 E15b: learned registration repeatability (partial)
+edf8f28 2026-11-02T08:59:23+05:00 Demo set: large-area stress scenario
+8f109f6 2026-11-02T08:39:22+05:00 E14c label alignment measurements, E15 misalignment-trained Siamese U-Net (running), demo stress scenarios, kornia
+6a0df92 2026-11-01T21:54:52+05:00 Demo set: README, scenario table and per-scenario metadata
+d4e0610 2026-11-01T16:54:45Z Ignore demo set images
+de1d2e1 2026-11-01T16:36:25Z E14b: robustness of the Siamese U-Net to before/after misregistration
+c282ec2 2026-11-01T16:24:39Z E14 results: Siamese U-Net 80 epochs, test 0.591
+43b7274 2026-10-30T07:29:10Z E14: resume E13 from epoch 40 for 40 more epochs (--resume in seg_benchmark)
+44ec853 2026-10-30T01:06:39Z E13 Siamese U-Net: test 0.526 (E09 0.347, E12 0.297)
+db93267 2026-10-29T14:01:01Z E12 experiment records; python-multipart for app uploads
+4a7177d 2026-10-29T14:00:36Z E12 results, alignment analysis (E12b), start E13 Siamese U-Net
+7e7738c 2026-10-29T08:50:07Z Add loss/validation curve charts and damage-map example sheets; ignore .DS_Store
+cb3777d 2026-10-29T08:46:32Z Split the app into its own repository (envirosense-app, checked out at app/); this repo is the AI training stream
+15a1762 2026-10-29T08:46:19Z Move app scripts and app log into app/ ahead of the repo split; add app README
+10d438b 2026-10-29T08:42:29Z App UI redesign: light map-first layout, single headline metric, layers menu, top-5 priority areas, quieter typography and palette
+cc6f21b 2026-10-29T08:23:38Z app_log: correct hold scene count
+ad682f9 2026-10-29T08:11:20Z App log (A01) and chain to start the app after E12
+898bd21 2026-10-29T07:56:47Z App frontend (React + Leaflet), U-Net parity test, start and demo pre-compute scripts
+1e58a63 2026-10-29T07:50:58Z App backend: classifier/U-Net engines (parity-tested), scene catalogue, summary and priority zones, FastAPI routes
+7271810 2026-10-29T04:03:22Z experiment_log: E11 final results; records refreshed
+dc2d5aa 2026-10-29T02:00:54Z experiment_log: E12 queued
+9e15a24 2026-10-29T02:00:30Z Experiment records with loss and evaluation history per run; queue pre+post early-fusion run after E11
+d288549 2026-10-29T01:58:56Z experiment_log: count epochs from 1
+1692fc6 2026-10-29T01:58:34Z Experiment traceability: journal, auto-generated run table, git commit and command recorded per run
+a739821 2026-10-28T19:07:44Z Results: full-image post-only U-Net benchmark
+79326cf 2026-10-28T15:52:10Z Chain: post-only constant-LR + present-class Dice run on 2 GPUs after current run
+7a92c0c 2026-10-28T15:42:02Z seg_benchmark: two-GPU training, constant LR option, present-class Dice option, last.pt checkpoint
+c5584fb 2026-10-28T07:52:20Z Add damage-map visualisation for seg_benchmark checkpoints
+3558b73 2026-10-28T07:46:17Z seg_benchmark: early-fusion mode (pre+post stacked as 6 channels, one U-Net)
+5376414 2026-10-28T07:27:51Z xView2-style full-image benchmark (Siamese U-Net R34, official scoring) and target rasterisation
+b8ebbc3 2026-10-27T20:14:36Z Results: YOLO26n-seg building finder and direct damage baseline
+c4700ec 2026-10-27T07:43:54Z Disable PyTorch Triton native-op overrides (no C compiler on the server)
+23ed6af 2026-10-27T07:14:29Z YOLO-seg training (building finder, direct damage) on 512 tiles with GPU memory cap
+f685e1a 2026-10-27T06:18:38Z Results: unseen-event fold 3 for models A and B
+6b22245 2026-10-26T21:55:44Z Add results log: official-split sanity check and first unseen-event runs
+7511751 2026-10-26T18:16:47Z train.py: official-split protocol and in-event pair validation
+1fb11c5 2026-10-26T17:00:31Z Crop extraction, chunked training stream, models A/B, metrics, training script with memory guards, YOLO data conversion
+8e47ef9 2026-10-26T11:26:10Z Add event-grouped 5-fold split manifest (configs/pair_splits.csv) and generator
+b736950 2026-10-25T11:54:08Z Add xBD download verification, extraction, audit script and audit report
+ee2e531 2026-10-25T10:26:40Z Project scaffold: uv environment, GPU check, background launcher

@@ -1,0 +1,12 @@
+train 298250 | val 34121 | test 78986 | train classes [225987, 28511, 22979, 20773]
+{"epoch": 0, "train_loss": 0.6504, "train_s": 383, "img_per_s": 261, "gpu_peak_gb": 3.53, "ram_avail_gb": 13.7, "val": {"macro_f1": 0.5994, "no-damage": 0.8484, "minor-damage": 0.2976, "major-damage": 0.4982, "destroyed": 0.7535}}
+{"epoch": 1, "train_loss": 0.5748, "train_s": 358, "img_per_s": 279, "gpu_peak_gb": 3.53, "ram_avail_gb": 13.7, "val": {"macro_f1": 0.6398, "no-damage": 0.9042, "minor-damage": 0.3386, "major-damage": 0.5744, "destroyed": 0.742}}
+{"epoch": 2, "train_loss": 0.4886, "train_s": 379, "img_per_s": 264, "gpu_peak_gb": 3.53, "ram_avail_gb": 13.7, "val": {"macro_f1": 0.5963, "no-damage": 0.8545, "minor-damage": 0.293, "major-damage": 0.4858, "destroyed": 0.7518}}
+{"epoch": 3, "train_loss": 0.5432, "train_s": 361, "img_per_s": 277, "gpu_peak_gb": 3.53, "ram_avail_gb": 13.7, "val": {"macro_f1": 0.6542, "no-damage": 0.8839, "minor-damage": 0.3512, "major-damage": 0.5524, "destroyed": 0.8293}}
+{"epoch": 4, "train_loss": 0.4969, "train_s": 370, "img_per_s": 270, "gpu_peak_gb": 3.53, "ram_avail_gb": 13.7, "val": {"macro_f1": 0.6766, "no-damage": 0.9042, "minor-damage": 0.4213, "major-damage": 0.6236, "destroyed": 0.7573}}
+{"epoch": 5, "train_loss": 0.4662, "train_s": 354, "img_per_s": 283, "gpu_peak_gb": 3.53, "ram_avail_gb": 14.8, "val": {"macro_f1": 0.678, "no-damage": 0.9283, "minor-damage": 0.359, "major-damage": 0.5908, "destroyed": 0.8339}}
+{"epoch": 6, "train_loss": 0.4317, "train_s": 328, "img_per_s": 305, "gpu_peak_gb": 3.53, "ram_avail_gb": 15.1, "val": {"macro_f1": 0.6813, "no-damage": 0.9155, "minor-damage": 0.4164, "major-damage": 0.5878, "destroyed": 0.8056}}
+{"epoch": 7, "train_loss": 0.4596, "train_s": 338, "img_per_s": 296, "gpu_peak_gb": 3.53, "ram_avail_gb": 15.1, "val": {"macro_f1": 0.7106, "no-damage": 0.9166, "minor-damage": 0.4495, "major-damage": 0.61, "destroyed": 0.8662}}
+{"epoch": 8, "train_loss": 0.4216, "train_s": 310, "img_per_s": 322, "gpu_peak_gb": 3.53, "ram_avail_gb": 15.1, "val": {"macro_f1": 0.7205, "no-damage": 0.9286, "minor-damage": 0.4673, "major-damage": 0.6206, "destroyed": 0.8653}}
+{"epoch": 9, "train_loss": 0.4584, "train_s": 309, "img_per_s": 323, "gpu_peak_gb": 3.53, "ram_avail_gb": 15.1, "val": {"macro_f1": 0.7228, "no-damage": 0.9222, "minor-damage": 0.4662, "major-damage": 0.6408, "destroyed": 0.8622}}
+test {"macro_f1": 0.5117, "no-damage": 0.799, "minor-damage": 0.2369, "major-damage": 0.2301, "destroyed": 0.7806}

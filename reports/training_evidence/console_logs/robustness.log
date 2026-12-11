@@ -1,0 +1,13 @@
+as stored (xBD pairs)                      score 0.628  loc 0.777  dmg 0.564
+shift 4 px (2 m)                           score 0.614  loc 0.753  dmg 0.554
+shift 8 px (4 m)                           score 0.579  loc 0.697  dmg 0.529
+shift 16 px (8 m)                          score 0.502  loc 0.583  dmg 0.468
+shift 32 px (16 m)                         score 0.377  loc 0.420  dmg 0.358
+rotate 1 deg                               score 0.564  loc 0.691  dmg 0.510
+rotate 2 deg                               score 0.498  loc 0.594  dmg 0.457
+rotate 5 deg                               score 0.358  loc 0.409  dmg 0.336
+scale 3% (altitude / zoom)                 score 0.519  loc 0.623  dmg 0.474
+shift 16 px, auto-aligned                  score 0.578  loc 0.714  dmg 0.520
+shift 32 px, auto-aligned                  score 0.573  loc 0.708  dmg 0.515
+rotate 2 deg, translation-only align       score 0.478  loc 0.581  dmg 0.434
+rotate 5 deg, translation-only align       score 0.356  loc 0.412  dmg 0.332
