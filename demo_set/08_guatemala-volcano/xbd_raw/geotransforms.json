@@ -1,0 +1,24 @@
+{
+  "guatemala-volcano_00000012_pre_disaster.png": [
+    [
+      -90.80885796826026,
+      4.487991831209529e-06,
+      0.0,
+      14.364308367636164,
+      0.0,
+      -4.487991831209529e-06
+    ],
+    "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433],AUTHORITY[\"EPSG\",\"4326\"]]"
+  ],
+  "guatemala-volcano_00000012_post_disaster.png": [
+    [
+      -90.80885796826026,
+      4.487991831209529e-06,
+      0.0,
+      14.364308367636164,
+      0.0,
+      -4.487991831209529e-06
+    ],
+    "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433],AUTHORITY[\"EPSG\",\"4326\"]]"
+  ]
+}

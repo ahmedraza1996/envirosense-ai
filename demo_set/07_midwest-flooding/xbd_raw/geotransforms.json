@@ -1,0 +1,24 @@
+{
+  "midwest-flooding_00000266_pre_disaster.png": [
+    [
+      -96.3399585226813,
+      4.560883190356758e-06,
+      0.0,
+      36.17353244765214,
+      0.0,
+      -4.560883190356758e-06
+    ],
+    "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433],AUTHORITY[\"EPSG\",\"4326\"]]"
+  ],
+  "midwest-flooding_00000266_post_disaster.png": [
+    [
+      -96.3399585226813,
+      4.560883190356758e-06,
+      0.0,
+      36.17353244765214,
+      0.0,
+      -4.560883190356758e-06
+    ],
+    "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433],AUTHORITY[\"EPSG\",\"4326\"]]"
+  ]
+}

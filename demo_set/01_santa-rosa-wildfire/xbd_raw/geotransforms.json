@@ -1,0 +1,24 @@
+{
+  "santa-rosa-wildfire_00000157_pre_disaster.png": [
+    [
+      -122.7517120890201,
+      4.616140606204651e-06,
+      0.0,
+      38.47969110105857,
+      0.0,
+      -4.616140606204651e-06
+    ],
+    "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433],AUTHORITY[\"EPSG\",\"4326\"]]"
+  ],
+  "santa-rosa-wildfire_00000157_post_disaster.png": [
+    [
+      -122.7517120890201,
+      4.616140606204651e-06,
+      0.0,
+      38.47969110105857,
+      0.0,
+      -4.616140606204651e-06
+    ],
+    "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433],AUTHORITY[\"EPSG\",\"4326\"]]"
+  ]
+}
