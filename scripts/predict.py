@@ -1,4 +1,5 @@
 """Damage map for one before/after image pair, with a trained model from runs/<run>/best.pt. No dataset needed.
+The models folder is runs/ unless --models-dir or ENVIROSENSE_MODELS_DIR says otherwise.
 
   uv run python scripts/predict.py --pre demo_set/01_santa-rosa-wildfire/pre.jpg --post demo_set/01_santa-rosa-wildfire/post.jpg
 
@@ -37,8 +38,12 @@ def pick_device(name):
     return torch.device("cpu")
 
 
-def load(run, device):
-    ck = torch.load(ROOT / "runs" / run / "best.pt", map_location="cpu", weights_only=False)
+def load(run, device, models_dir):
+    path = Path(models_dir).expanduser()
+    path = (path if path.is_absolute() else ROOT / path) / run / "best.pt"
+    if not path.exists():
+        sys.exit(f"no model at {path}: download the models first (sh scripts/get_models.sh), or set --models-dir")
+    ck = torch.load(path, map_location="cpu", weights_only=False)
     a = ck["args"]
     net = SiameseUNet(a["encoder"], mode=a["mode"], film=a.get("film", False), pretrained=False)
     net.load_state_dict(ck["model"])
@@ -77,7 +82,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--pre", required=True, help="before-disaster image (PNG, JPEG or GeoTIFF)")
     ap.add_argument("--post", required=True, help="after-disaster image, same area and size")
-    ap.add_argument("--run", default="S_r34_paired_mis", help="model folder under runs/ (default: the approved model)")
+    ap.add_argument("--run", default="S_r34_paired_mis", help="model folder under the models folder (default: the approved model)")
+    ap.add_argument("--models-dir", default=os.environ.get("ENVIROSENSE_MODELS_DIR", "runs"),
+                    help="folder holding one folder per model (default: runs/, or ENVIROSENSE_MODELS_DIR)")
     ap.add_argument("--out", default="predictions", help="output folder")
     ap.add_argument("--device", default="auto", help="auto, cuda, mps or cpu")
     a = ap.parse_args()
@@ -88,7 +95,7 @@ def main():
         print(f"before image resized to {post.shape[1]} x {post.shape[0]} to match the after image")
     device = pick_device(a.device)
     print(f"model {a.run} on {device}")
-    loc, dmg = predict(load(a.run, device), pre, post, device)
+    loc, dmg = predict(load(a.run, device, a.models_dir), pre, post, device)
     cls = np.where(loc > 0.5, dmg.argmax(0) + 1, 0).astype(np.uint8)
 
     out = Path(a.out)

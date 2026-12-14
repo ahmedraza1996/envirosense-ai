@@ -25,8 +25,8 @@ Data: [xBD](https://xview2.org) (19 disasters, 22,068 image pairs). You only nee
 xView2 score = 0.3 × building F1 + 0.7 × damage F1, where damage F1 is the harmonic mean of the four class F1 values (so the weakest
 class, minor damage, pulls it down most). Test and hold contain the same 10 disasters as training, so expect lower scores on a new disaster.
 
-The final weights are kept in `models/final/` (`best.pt`, with the run's settings, metrics and model card), and the same files are in
-`runs/S_r34_paired_mis/`, which the app and the scripts read. Every other trained model is under `runs/` (table at the end).
+The final model's settings, metrics and model card are in git in `models/final/`; its weights (`best.pt`, 93 MB) come from Google Drive
+(set-up step 3) and are unpacked to `runs/S_r34_paired_mis/`, which the app and the scripts read, with a copy in `models/final/`.
 
 ## Set up (macOS or Linux, about 15 minutes)
 
@@ -45,14 +45,14 @@ You need `git`, [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 and ev
    uv sync
    ```
    On Linux and Windows `uv sync` installs PyTorch with CUDA (it also runs without a GPU). On macOS it installs the standard build, which uses the Apple GPU.
-3. **Get the trained models and the demo images.** They are too large for git, so they are attached to a GitHub release. This needs the GitHub CLI, signed in:
+3. **Get the trained models and the demo images.** They are too large for git and are shared from Google Drive
+   ([model folder](https://drive.google.com/drive/folders/<FOLDER_ID>); ask the owner for access if it is not open to you):
    ```sh
-   brew install gh        # or see https://cli.github.com
-   gh auth login
-   sh scripts/get_models.sh
+   sh scripts/get_models.sh          # the final model and the demo images, about 160 MB
+   sh scripts/get_models.sh all      # optional: all 20 trained models, about 1.4 GB
    ```
-   Without the CLI, download the files of release `models-v1` from the repository's **Releases** page into a folder `release/`, then unpack them:
-   `tar -xzf release/S_r34_paired_mis.tar.gz -C runs` (the same for the other model) and `tar -xzf release/demo_set_images.tar.gz`.
+   The script downloads the zip, checks its SHA-256 and unpacks it in place (see [Where the models go](#where-the-models-go)).
+   If the download is blocked, download the zip from the Drive folder by hand into `release/` and run the same command.
 4. **Try the model on a before/after pair**
    ```sh
    uv run python scripts/predict.py --pre demo_set/02_hurricane-michael/pre.jpg --post demo_set/02_hurricane-michael/post.jpg
@@ -61,6 +61,35 @@ You need `git`, [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 and ev
    Any pair of images of the same area at about 0.3 to 1 m per pixel works. `--run <folder under runs/>` picks another model.
 
 That is all you need to use the model. Continue below for the web application.
+
+## Where the models go
+
+Each trained model is a folder named after its run, holding the weights and the files the app reads with them:
+
+```
+envirosense/
+  runs/                          <- the models folder (ENVIROSENSE_MODELS_DIR, default runs/)
+    S_r34_paired_mis/            <- the final, approved model (app id unet_paired_mis)
+      best.pt                       weights (93 MB, from Google Drive)
+      config.json                   training settings and code version
+      test_metrics.json             test and hold scores (the app needs this file next to best.pt)
+      model_card.md, calibration.json, robustness.json, ...
+    S_r34_paired_ext/ ...        <- other models (only with: sh scripts/get_models.sh all)
+    yolo/Y_building_n512/weights/best.pt
+  models/final/                  <- copy of the final model with its model card (metadata in git)
+  demo_set/<event>/pre.jpg, post.jpg, pre.tif, post.tif
+```
+
+| Who reads it | Path | To change it |
+| --- | --- | --- |
+| The web app | `<models folder>/<run>/best.pt`; the default model is `S_r34_paired_mis` | `ENVIROSENSE_MODELS_DIR` in `app/.env` (absolute, or relative to `envirosense/`) |
+| `scripts/predict.py` | `runs/S_r34_paired_mis/best.pt` | `--models-dir <folder>` or `ENVIROSENSE_MODELS_DIR`; `--run <folder>` for another model |
+| Training and evaluation scripts | write to and read from `runs/<run>/` | `--name` / `--run` |
+
+The app lists only the models whose folder is present, so with the final model alone it offers that one. To keep the weights elsewhere (a
+data disk, for example), move the folders inside `runs/` there and set `ENVIROSENSE_MODELS_DIR=/that/folder` in `app/.env`.
+To check that weights are the trained ones: `shasum -a 256 runs/S_r34_paired_mis/best.pt` gives
+`aac9c1f305f1389e005e8d0c00f7523e0a787074e4f052df4c81ec309dfacb38`; the hashes of all models are in `reports/training_evidence/weights_SHA256SUMS`.
 
 ## Run the web application
 
@@ -71,12 +100,28 @@ sh app/scripts/db_docker.sh                                   # 1. PostgreSQL + 
 (cd app && uv run alembic -c alembic.ini upgrade head)        # 2. create the tables
 sh app/scripts/setup_node.sh                                  # 3. Node 22 inside the project (once)
 (cd app/web && PATH="../../.cache/node/bin:$PATH" npm ci && PATH="../../.cache/node/bin:$PATH" npm run build)   # 4. build the web pages
-cp app/.env.example app/.env && chmod 600 app/.env            # 5. settings (edit it: see the next section)
+cp app/.env.example app/.env && chmod 600 app/.env            # 5. settings: language model, models folder, admin (see below)
 uv run uvicorn app.api.main:app --host 127.0.0.1 --port 8000  # 6. start
 ```
 
 Open http://127.0.0.1:8000 and pick one of the demo accounts on the sign-in page (see `app/docs/operations.md`). Uploads work with any
 before/after pair, for example the folders in `demo_set/`. The **Events** page also needs the xBD dataset in `data/`. Next time only step 6 is needed.
+
+**Settings** (`app/.env`, from [`app/.env.example`](https://github.com/ahmedraza1996/envirosense-app/blob/main/.env.example); all optional
+except the language model, which only the Agents page needs):
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| `ENVIROSENSE_MODELS_DIR` | folder with the trained models ([Where the models go](#where-the-models-go)) | `runs/` |
+| `LLM_BASE_URL`, `LLM_API_KEY`, `MODEL_NAME`, ... | language model for the agents ([next section](#connect-a-language-model-for-the-agents)) | none |
+| `ENVIROSENSE_DEMO_ACCOUNTS` | `0` switches off the eight demo accounts and their shared password | `1` (on) |
+| `ENVIROSENSE_ADMIN_USER`, `ENVIROSENSE_ADMIN_PASSWORD` | first administrator, created on the first start | `admin`, random password in `runs/app/auth/first_admin.txt` |
+| `ENVIROSENSE_SECRET_KEY` | key that signs sessions (64 hex characters) | generated in `runs/app/auth/` |
+| `APP_TORCH_THREADS` | CPU threads for inference | `2` |
+| `REGISTRATION_DEVICE` | device for image registration: `cpu`, `cuda` or `mps` | `cpu` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | where to send agent traces (for example Jaeger at `http://127.0.0.1:4318`) | not sent |
+
+The database connection strings are not in `app/.env`: step 1 writes them to `.env.db` in the project folder.
 
 **Before any real use:** set `ENVIROSENSE_DEMO_ACCOUNTS=0` in `app/.env`, so the demo accounts and their shared password are switched off, and set
 your own `ENVIROSENSE_ADMIN_USER` / `ENVIROSENSE_ADMIN_PASSWORD` before the first start.
@@ -175,8 +220,8 @@ models. To check that downloaded weights are the trained ones: `shasum -a 256 -c
 | `notebooks/` | ablation study, strong-baseline replication, training demo | yes |
 | `reports/` | experiment log, audit, results tables, training evidence | yes |
 | `configs/` | frozen data splits, archive checksums | yes |
-| `models/final/` | the final model, its settings, metrics and model card | the weights: no (release) |
-| `runs/` | every trained model and its metrics | no (release) |
+| `models/final/` | the final model, its settings, metrics and model card | the weights: no (Google Drive) |
+| `runs/` | every trained model and its metrics | no (Google Drive) |
 | `data/` | xBD images and labels | no (xview2.org) |
 | `app/` | the web application ([envirosense-app](https://github.com/ahmedraza1996/envirosense-app)) | separate repository |
 
