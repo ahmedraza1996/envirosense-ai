@@ -1,24 +1,29 @@
-# EnviroSense demo set
+# EnviroSense examples (demo set)
 
-Eight before/after image pairs for demonstrating the **Uploads** workflow live, picked from your own disk in the
-browser. All come from the xBD **hold** split, which was never used for training or model selection.
+Before/after image pairs to try the app with, without imagery of your own. Scenarios 01-08 are xBD **hold** tiles (never used for training
+or model selection) from eight disasters; 09-11 are stress cases built from scenario 04.
 
-## Run a demo (about a minute per scenario)
+**Imagery:** the xBD dataset (xView2), Maxar Open Data imagery, licence CC BY-NC-SA 4.0 (non-commercial use, with attribution, shared
+alike). Every `metadata.json` records this as the source and licence.
 
-1. Open the app (http://127.0.0.1:8765, tunnel: `ssh -f -N -L 127.0.0.1:8765:127.0.0.1:8000 EnviroSense`).
-2. **Uploads** tab → **Upload imagery**.
-3. Pick a scenario folder and choose, in the dialog:
+## What is in each folder
 
-| Field | GeoTIFF route (simplest) | JPEG route (shows the coordinates) |
-|---|---|---|
-| Metadata file | `metadata.json` (optional) | `metadata.json` (fills name, type, date and all corner coordinates) |
-| After image | `post.tif` | `post.jpg` |
-| Before image | `pre.tif`, or leave empty to search the archive | `pre.jpg`, or leave empty |
+| File | What it is |
+| --- | --- |
+| `post.jpg`, `pre.jpg` | after and before image (scenarios 01-08; in git) |
+| `post.tif`, `pre.tif` | the same as GeoTIFFs, which carry their own location (09 and 10 in git; the others come with `sh scripts/get_models.sh`) |
+| `metadata.json` | name, disaster type, event date, before date, the four corner coordinates of each image (what a JPEG needs), source, licence, and what to expect |
 
-4. **Start assessment**. The result appears in the list after 10 to 20 seconds. Click it, open **Map** to see the
-   alerts on the street map, and scroll the right-hand panel to **Before image** (source, coverage, measured offset).
+## Run an example (about a minute)
 
-Everything the dialog does can also be run from a terminal: `python3 app/scripts/run_demo_set.py --route tif|jpg`.
+1. Open the app (see the main README; locally http://127.0.0.1:8000) and sign in with an account that may upload (an analyst).
+2. **Assessments → New assessment → Start from an example**, and pick one. Everything is filled in from its folder.
+3. Tick the rights box, **Upload and check alignment**, check the overlay, **Looks right: run the assessment**.
+4. Open **Map** to see the alerts on the street map; the **Colour** slider in the legend fades the damage colours.
+
+By hand instead (to practise with your own files): in the same dialog choose `metadata.json` under **Metadata file**, then
+`post.jpg` (or `post.tif`) as the after image and `pre.jpg` (or `pre.tif`) as the before image. From a terminal:
+`python3 app/scripts/run_demo_set.py --route tif|jpg`.
 
 ## How the location is determined
 
@@ -38,7 +43,7 @@ Everything the dialog does can also be run from a terminal: `python3 app/scripts
 
 "xBD says" is the human-labelled truth for the tile, **for the presenter only**: the app never receives it.
 Structures are connected building pixels, so touching buildings merge and counts differ from building counts.
-"Model" is what the current default model (E14 Siamese U-Net, test score 0.59) produced through the GeoTIFF route on 2026-11-01.
+"Model" is what an earlier default model (E14 Siamese U-Net, test score 0.59) produced through the GeoTIFF route on 2026-11-01.
 
 | Folder | Place (centre lat, lon) | xBD says | Model: alerts, structures | Talking point |
 |---|---|---|---|---|

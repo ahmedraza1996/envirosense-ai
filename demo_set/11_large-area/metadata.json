@@ -5,5 +5,7 @@
   "before_date": "2017-02-16",
   "source_tile": "hurricane-harvey_00000198",
   "what": "the same tile repeated 3 x 2: 3072 x 2048 px, processed in blocks of 1024 px",
-  "expect": "Status line counts the blocks while it runs (a few minutes on CPU); alerts repeat once per copy; the Before image panel shows the registration of the whole mosaic"
+  "expect": "Status line counts the blocks while it runs (a few minutes on CPU); alerts repeat once per copy; the Before image panel shows the registration of the whole mosaic",
+  "source": "xBD dataset (xView2), Maxar Open Data imagery",
+  "licence": "CC BY-NC-SA 4.0"
 }

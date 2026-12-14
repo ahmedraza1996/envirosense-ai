@@ -5,5 +5,7 @@
   "before_date": "2017-02-16",
   "source_tile": "hurricane-harvey_00000198",
   "what": "both images in UTM zone 13 (EPSG:32613) although the scene is in zone 15: the pixel grid is turned about 4.7 degrees against north",
-  "expect": "Map view: outlines and the satellite image stay together, and the image sits on the right streets"
+  "expect": "Map view: outlines and the satellite image stay together, and the image sits on the right streets",
+  "source": "xBD dataset (xView2), Maxar Open Data imagery",
+  "licence": "CC BY-NC-SA 4.0"
 }

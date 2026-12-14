@@ -5,5 +5,7 @@
   "before_date": "2017-02-16",
   "source_tile": "hurricane-harvey_00000198",
   "what": "before image rotated 3 degrees, zoomed 3% and shifted 22 px (11 m) against the after image",
-  "expect": "Before image panel: registered by DISK + LightGlue from about 115 matching features: rotation +3.3 degrees, zoom -2.8%, offset about 11 m, corrected"
+  "expect": "Before image panel: registered by DISK + LightGlue from about 115 matching features: rotation +3.3 degrees, zoom -2.8%, offset about 11 m, corrected",
+  "source": "xBD dataset (xView2), Maxar Open Data imagery",
+  "licence": "CC BY-NC-SA 4.0"
 }

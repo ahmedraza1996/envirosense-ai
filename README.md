@@ -126,6 +126,60 @@ The database connection strings are not in `app/.env`: step 1 writes them to `.e
 **Before any real use:** set `ENVIROSENSE_DEMO_ACCOUNTS=0` in `app/.env`, so the demo accounts and their shared password are switched off, and set
 your own `ENVIROSENSE_ADMIN_USER` / `ENVIROSENSE_ADMIN_PASSWORD` before the first start.
 
+## Try it: example images and your own
+
+### Examples (nothing to prepare)
+
+`demo_set/` comes with the repository: eight before/after pairs from eight disasters, and two stress cases (a misaligned before image, a
+rotated map grid). Each folder holds the two images and a `metadata.json` with everything the upload needs.
+
+1. Sign in (on a fresh install, any demo account on the sign-in page; an analyst account is the usual choice).
+2. **Assessments → New assessment**, then **Start from an example** and pick one, for example *Santa Rosa Wildfire*. The images, name,
+   disaster type, date, corner coordinates, source and licence are filled in.
+3. Tick **I have the right to process these images** and press **Upload and check alignment**.
+4. **Check the alignment**: swipe, blink or overlay the before and after images, then **Looks right: run the assessment**.
+5. The result: every structure coloured by damage (green no damage, yellow minor, orange major, red destroyed; dashed = needs review) and
+   the area alerts on the right. The **Colour** slider in the legend fades the colours, so you can see the roofs underneath; **Map** puts
+   it all on the street map.
+
+`demo_set/README.md` says what each example shows and what to expect. `ENVIROSENSE_EXAMPLES_DIR` in `app/.env` points to another folder
+of examples laid out the same way.
+
+### Your own images
+
+Any pair of satellite or aerial images of the same area, one taken before the disaster and one after, works.
+
+| Input | Required | What to give |
+| --- | --- | --- |
+| After image | yes | **GeoTIFF** (its location is read from the file, any projection), or **PNG/JPEG** plus its four corner coordinates |
+| Before image | recommended | Same area, taken before the event, in the same two ways. It shows where the buildings stood. Left empty, the app searches its image archive (here: the xBD before-images, so only with the dataset installed) |
+| Corner coordinates | PNG/JPEG only | West, south, east, north of the image in decimal degrees (WGS84), image north-up. Each image has its own corners |
+| Ground resolution | – | About 0.3 to 1 m per pixel, like the training imagery. Images outside 0.25 to 0.9 m are resampled to 0.5 m; coarser than 1.2 m is accepted with a warning that damage classes are less reliable |
+| Size | – | Up to 8192 px a side after resampling (about 4 km at 0.5 m). Large images are processed in blocks of 1024 px |
+| Name, disaster type, event date | type: yes | Type is one of earthquake, fire, flooding, wind, tsunami, volcano, other. The before image must be taken before the event date |
+| Source, licence | yes | Where the imagery comes from and the licence or agreement that allows its use (recorded with the assessment) |
+| Rights | yes | Tick the box confirming you may process the images. Camera and device metadata are removed from the files on upload; the georeference is kept |
+
+To avoid typing the corners, put a `metadata.json` next to your images and choose it in the dialog's **Metadata file** field. Every key is
+optional; the format is the one the examples use:
+
+```json
+{
+  "name": "Lahaina, west side",
+  "disaster_type": "fire",
+  "event_date": "2023-08-08",
+  "after_corners":  {"west": -156.6870, "south": 20.8650, "east": -156.6760, "north": 20.8760},
+  "before_corners": {"west": -156.6870, "south": 20.8650, "east": -156.6760, "north": 20.8760},
+  "source": "Maxar Open Data",
+  "licence": "CC BY-NC 4.0"
+}
+```
+
+GeoTIFFs need no corners. To get one from a GIS: export the image as GeoTIFF (QGIS: right-click the layer → Export → Save As, format GeoTIFF).
+
+Without the web app, `scripts/predict.py` runs the model on any two images of the same size and needs no coordinates:
+`uv run python scripts/predict.py --pre before.jpg --post after.jpg` (see set-up step 4).
+
 ## Connect a language model (for the agents)
 
 The damage model does not use a language model. Only the three agents on the **Agents** page do (report drafter, incident investigator, audit

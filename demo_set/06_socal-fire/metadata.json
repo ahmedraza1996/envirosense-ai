@@ -16,5 +16,7 @@
     "south": 34.029363980918546,
     "east": -118.81879418140723,
     "north": 34.03405134896897
-  }
+  },
+  "source": "xBD dataset (xView2), Maxar Open Data imagery",
+  "licence": "CC BY-NC-SA 4.0"
 }

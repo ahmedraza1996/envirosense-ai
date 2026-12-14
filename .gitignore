@@ -13,9 +13,11 @@ app/web/dist/
 app/
 .DS_Store
 
-# demo set: keep the metadata and README, not the images (regenerate with app/scripts/make_demo_set.py)
+# demo set: the example pairs offered in the upload dialog are in git (JPEG pairs 01-08, GeoTIFFs of the two stress cases 09 and 10,
+# about 16 MB); the other GeoTIFFs and the large-area case come with the model download (regenerate with app/scripts/make_demo_set.py)
 demo_set/*/*.tif
-demo_set/*/*.jpg
+!demo_set/09_misregistered-before/*.tif
+!demo_set/10_utm-rotated-grid/*.tif
 .env.db
 
 # model release files and predict.py output
