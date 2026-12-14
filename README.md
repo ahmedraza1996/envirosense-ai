@@ -39,20 +39,21 @@ You need `git`, [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 and ev
    ```
 2. **Get both repositories, the app inside the AI repo**
    ```sh
-   git clone git@github.com:ahmedraza1996/envirosense-ai.git envirosense
+   git clone https://github.com/ahmedraza1996/envirosense-ai.git envirosense
    cd envirosense
-   git clone git@github.com:ahmedraza1996/envirosense-app.git app
+   git clone https://github.com/ahmedraza1996/envirosense-app.git app
    uv sync
    ```
    On Linux and Windows `uv sync` installs PyTorch with CUDA (it also runs without a GPU). On macOS it installs the standard build, which uses the Apple GPU.
-3. **Get the trained models and the demo images.** They are too large for git and are shared from Google Drive
-   ([model folder](https://drive.google.com/drive/folders/<FOLDER_ID>); ask the owner for access if it is not open to you):
+3. **Get the trained model.** It is too large for git and is shared from Google Drive
+   ([final_trained_model](https://drive.google.com/drive/folders/1va__yo823byLFcchk1z-8VigsmmTk1Ko)); the example images are in git:
    ```sh
-   sh scripts/get_models.sh          # the final model and the demo images, about 160 MB
-   sh scripts/get_models.sh all      # optional: all 20 trained models, about 1.4 GB
+   sh scripts/get_models.sh          # the final model, 98 MB
    ```
-   The script downloads the zip, checks its SHA-256 and unpacks it in place (see [Where the models go](#where-the-models-go)).
-   If the download is blocked, download the zip from the Drive folder by hand into `release/` and run the same command.
+   The script downloads `best.pt`, checks its SHA-256 and puts it in `runs/S_r34_paired_mis/` and `models/final/` (see
+   [Where the models go](#where-the-models-go)). If the download is blocked, download `final_trained_model/best.pt` from the Drive folder
+   by hand into `models/final/` and run the same command. All 20 trained models (1.4 GB) are available from the owner as
+   `envirosense_all_models.zip`; put it in `release/` and run `sh scripts/get_models.sh all`.
 4. **Try the model on a before/after pair**
    ```sh
    uv run python scripts/predict.py --pre demo_set/02_hurricane-michael/pre.jpg --post demo_set/02_hurricane-michael/post.jpg
@@ -74,7 +75,7 @@ envirosense/
       config.json                   training settings and code version
       test_metrics.json             test and hold scores (the app needs this file next to best.pt)
       model_card.md, calibration.json, robustness.json, ...
-    S_r34_paired_ext/ ...        <- other models (only with: sh scripts/get_models.sh all)
+    S_r34_paired_ext/ ...        <- other models (only with the all-models zip: sh scripts/get_models.sh all)
     yolo/Y_building_n512/weights/best.pt
   models/final/                  <- copy of the final model with its model card (metadata in git)
   demo_set/<event>/pre.jpg, post.jpg, pre.tif, post.tif

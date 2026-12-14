@@ -11,7 +11,7 @@ alike). Every `metadata.json` records this as the source and licence.
 | File | What it is |
 | --- | --- |
 | `post.jpg`, `pre.jpg` | after and before image (scenarios 01-08; in git) |
-| `post.tif`, `pre.tif` | the same as GeoTIFFs, which carry their own location (09 and 10 in git; the others come with `sh scripts/get_models.sh`) |
+| `post.tif`, `pre.tif` | the same as GeoTIFFs, which carry their own location (09 and 10 in git; the others can be rebuilt with `app/scripts/make_demo_set.py` where the xBD dataset is) |
 | `metadata.json` | name, disaster type, event date, before date, the four corner coordinates of each image (what a JPEG needs), source, licence, and what to expect |
 | `xbd_raw/` | (01-08) the raw xBD records the scenario was made from, unchanged: the two label files (`metadata` and the building outlines with their damage class) and the tile's two geotransform entries; `xbd_raw/MAPPING.md` shows how each field of `metadata.json` comes from them, recomputed and checked (`app/scripts/demo_set_raw.py`). The outlines are the answer key: the app never sees them |
 
