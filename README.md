@@ -96,7 +96,7 @@ To check that weights are the trained ones: `shasum -a 256 runs/S_r34_paired_mis
 From the project root (`envirosense/`), with Docker Desktop running:
 
 ```sh
-sh app/scripts/db_docker.sh                                   # 1. PostgreSQL + PostGIS in Docker; writes the connection strings to .env.db
+sh app/scripts/db_docker.sh                                   # 1. PostgreSQL + PostGIS in Docker; writes the connection strings to .env.db (other port: ENVIROSENSE_DB_PORT=5441 sh ...)
 (cd app && uv run alembic -c alembic.ini upgrade head)        # 2. create the tables
 sh app/scripts/setup_node.sh                                  # 3. Node 22 inside the project (once)
 (cd app/web && PATH="../../.cache/node/bin:$PATH" npm ci && PATH="../../.cache/node/bin:$PATH" npm run build)   # 4. build the web pages
@@ -105,7 +105,7 @@ uv run uvicorn app.api.main:app --host 127.0.0.1 --port 8000  # 6. start
 ```
 
 Open http://127.0.0.1:8000 and pick one of the demo accounts on the sign-in page (see `app/docs/operations.md`). Uploads work with any
-before/after pair, for example the folders in `demo_set/`. The **Events** page also needs the xBD dataset in `data/`. Next time only step 6 is needed.
+before/after pair, for example the folders in `demo_set/`. The **Events** and **Model check** pages compare against the xBD benchmark tiles, so they stay empty (with a note) until the xBD dataset is in `data/`; everything else works without it. Next time only step 6 is needed.
 
 **Settings** (`app/.env`, from [`app/.env.example`](https://github.com/ahmedraza1996/envirosense-app/blob/main/.env.example); all optional
 except the language model, which only the Agents page needs):
