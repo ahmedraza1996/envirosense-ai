@@ -180,6 +180,44 @@ GeoTIFFs need no corners. To get one from a GIS: export the image as GeoTIFF (QG
 Without the web app, `scripts/predict.py` runs the model on any two images of the same size and needs no coordinates:
 `uv run python scripts/predict.py --pre before.jpg --post after.jpg` (see set-up step 4).
 
+## Roles and the user journey
+
+Every action needs a role that is allowed it, and some steps need two different people, so a full run-through switches accounts. The
+demo accounts (password `abc12345`, listed on the sign-in page; turn them off with `ENVIROSENSE_DEMO_ACCOUNTS=0` for real use):
+
+| Account | Role, unit | Sees (left menu) | Can do |
+| --- | --- | --- | --- |
+| `karachi.analyst1`, `karachi.analyst2` | Analyst, Karachi district team | Assessments, Events, Model check, Incidents | Upload imagery, run assessments, propose or dismiss alerts (own unit only) |
+| `nda.officer`, `sindh.officer`, `punjab.officer` | Approving officer, national or provincial unit | The analyst screens, plus Monitoring, Agent runs | Everything an analyst can, plus confirm or retract alerts, export reports and GeoJSON, manage incidents, ask the agents for drafts. Sees its own unit and the units below it |
+| `admin`, `nda.admin` | Administrator | Governance (model registry, thresholds, approvals, audit log, monitoring), Agents, Users, Units, Roles, Access review | Manage people and units, file and approve releases and threshold changes, run and suspend agents. **No imagery or alerts** (separation of duties) |
+| `nda.auditor` | Auditor | Compliance, risk, data and decision registers, audit log, model registry, Agent runs | Read everything that shows how the system is governed, verify the audit chain, prepare the internal audit. Changes nothing, sees no imagery |
+
+Changes that matter need two people: an analyst proposes and a **different** officer confirms an alert; one administrator files a model,
+threshold or agent release and a **second** approves it. The database refuses the same person doing both.
+
+**One disaster, start to finish:**
+
+| Step | Account | Where |
+| --- | --- | --- |
+| 1. Upload and assess | `karachi.analyst1` | **Assessments → New assessment** → pick an example (or your own images) → tick the rights box → **Upload and check alignment** → check the overlay → **Looks right: run the assessment** |
+| 2. Review the alerts | `karachi.analyst1` | Open the assessment → select an alert → look at the before/after evidence → **Propose for confirmation** (or **Dismiss** with a reason) |
+| 3. Confirm | `nda.officer` | Same assessment → the proposed alert → **Confirm** (or **Return to draft**). The analyst cannot confirm their own proposal |
+| 4. Report | `nda.officer` | **Situation report** or **Markdown** at the top of the assessment; **Draft with AI** for an agent-written draft (needs a released report drafter, below) |
+| 5. Something looks wrong | anyone | **Incidents → Report an incident**; an officer or administrator assesses and closes it |
+| 6. Check the record | `nda.auditor` | **Audit log** (verify the chain), **Compliance**, **Agent runs** |
+
+**Testing the agents** (needs a language model, next section):
+
+| Step | Account | Where |
+| --- | --- | --- |
+| 1. File the release | `admin` | **Agents** → Report drafter → **Release** (only possible when its release gate shows the pass marks met) |
+| 2. Approve it | `nda.admin` | **Approvals** → the request → **Approve** |
+| 3. Use it | `nda.officer` | An assessment → **Draft with AI**. Every number in the draft is checked against the agent's tool results; you accept, edit or reject it |
+| 4. Audit assistant | `admin` then `nda.admin`, then `nda.auditor` | Release it the same way; then **Compliance → Prepare internal audit with AI** |
+| 5. Inspect the run | `admin` or `nda.auditor` | **Agents** / **Agent runs**: steps, tool calls, checks, tokens, the human decision |
+
+The incident investigator stays unreleased: it did not meet its pass marks.
+
 ## Connect a language model (for the agents)
 
 The damage model does not use a language model. Only the three agents on the **Agents** page do (report drafter, incident investigator, audit
