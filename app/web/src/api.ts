@@ -1,0 +1,425 @@
+// Typed client for the FastAPI backend (app/api/main.py).
+
+export type DamageClass = "no-damage" | "minor-damage" | "major-damage" | "destroyed";
+export const CLASSES: DamageClass[] = ["no-damage", "minor-damage", "major-damage", "destroyed"];
+export const CLASS_LABEL: Record<DamageClass, string> = {
+  "no-damage": "No damage", "minor-damage": "Minor", "major-damage": "Major", destroyed: "Destroyed",
+};
+// Ordinal damage ramp; the only saturated colours in the UI (kept in sync with styles.css).
+export const CLASS_COLOUR: Record<DamageClass, string> = {
+  "no-damage": "#3F8F5F", "minor-damage": "#D9A520", "major-damage": "#D9622B", destroyed: "#B3261E",
+};
+export const NOT_DETECTED_COLOUR = "#8F8C84";
+// "Before" view: footprints the model found, drawn neutrally. Damage is only read, and only coloured, on the After image.
+export const FOOTPRINT_COLOUR = "#2457A6";
+
+export interface ModelInfo { id: string; label: string; kind: "classifier" | "unet"; run: string; test_score: number | null; approved_default?: boolean }
+
+/** Default full-image model for area alerts and uploads: the approved one (governance/approved_model.json); the best xView2 test
+ *  score is used only when no approval exists. */
+export const bestUnet = (models: ModelInfo[]) =>
+  models.find((m) => m.kind === "unet" && m.approved_default)
+  ?? models.filter((m) => m.kind === "unet").sort((a, b) => (b.test_score ?? 0) - (a.test_score ?? 0))[0];
+
+/** An example before/after pair the upload dialog offers (api/examples.py). */
+export interface Example { id: string; name: string; disaster_type: string; event_date: string; about: string; after: string; before: string | null; source: string; licence: string }
+
+export interface Scene {
+  pair_id: string; split: string; disaster: string; disaster_type: string; buildings: number;
+  true_none: number; true_minor: number; true_major: number; true_destroyed: number; true_unclassified: number;
+  severe_true: number; pre_date?: string; post_date?: string;
+  centre_lat?: number; centre_lon?: number; pixel_size_m?: number; geotransform?: number[]; size_px?: number;
+  // uploads only
+  source?: "upload"; name?: string; width_px?: number; height_px?: number; event_date?: string | null;
+  before?: BeforeInfo; notes?: string[];
+  geo_bounds?: [[number, number], [number, number]] | null;   // rotated geotransform: bounds of the north-up copies
+  geo_fit_error_m?: number;
+  geo_offset_m?: GeoOffset | null;           // placement on the street map moved by hand or from OpenStreetMap
+}
+
+export interface GeoOffset { east: number; north: number; method: string | null; note?: string }
+export interface GeoSuggestion {
+  east_m: number; north_m: number; buildings: number; sharpness: number; before_after_disagree_m: number; clear: boolean; note: string;
+}
+
+export interface BeforeInfo {
+  kind: "archive" | "upload"; archive?: string; file?: string;
+  tiles?: { tile: string; capture_date: string; covers: number }[];
+  coverage: number; shift_px: [number, number] | null; shift_m: number | null; response: number | null; corrected: boolean;
+  method?: string | null; rotation_deg?: number; scale?: number; matches?: number | null; inliers?: number | null;
+}
+
+export interface InputQuality {
+  stats?: Record<string, number>; reference?: Record<string, [number, number]>; outside?: string[]; unusual?: boolean; empty_share?: number; level?: CheckLevel;
+}
+export interface Upload {
+  id: string; name: string; disaster_type: string; event_date: string | null; model_id: string; created_utc: string;
+  after_file: string; before_file: string | null; source?: string | null; licence?: string | null; rights_confirmed_by?: string | null;
+  input_quality?: InputQuality; privacy?: { removed: string[]; kept: string };
+  status: { state: "queued" | "running" | "review" | "done" | "failed"; step?: string; error?: string; assessment_id?: string; alerts?: number };
+}
+
+export type AlignChoice = "auto" | "manual" | "placed" | "after_only";
+export type CheckLevel = "ok" | "warn" | "fail";
+export interface Alignment {
+  state: "review" | "confirmed"; choice: AlignChoice; version: number;
+  source: BeforeInfo | { kind: string; tiles?: { tile: string; capture_date: string; covers: number }[]; file?: string };
+  auto: BeforeInfo & { rms_px?: number | null };
+  auto_notes: string[]; notes: string[];
+  quality: { level: "good" | "check" | "poor" | "none"; text: string };
+  manual: null | { pairs: number[][]; rotation_deg: number; scale: number; shift_m: number; residuals_m: number[]; rms_m: number; coverage: number; by: string; utc: string };
+  checks: { name: string; level: CheckLevel; text: string }[];
+  pixel_size_m: number; preview: { scale: number; width: number; height: number };
+  confirmed_by: string | null; confirmed_utc: string | null;
+}
+
+export type ReviewStatus = "pending" | "proposed" | "confirmed" | "dismissed" | "needs_info" | "retracted";
+export const REVIEW_LABEL: Record<ReviewStatus, string> = {
+  pending: "Draft", proposed: "Awaiting approval", confirmed: "Confirmed", dismissed: "Dismissed", needs_info: "Needs information", retracted: "Retracted",
+};
+export interface ReviewHistoryItem { status: ReviewStatus; note: string; by: string; utc: string; role?: string }
+export interface AbstainReason { code: string; message: string }
+export interface ReviewEntry { status: ReviewStatus; note: string; reviewed_by: string | null; reviewed_utc: string | null; history?: ReviewHistoryItem[]; proposed_by?: string | null }
+export interface Gate { code: string; level: "info" | "warn"; message: string }
+
+export interface Reviews { alerts: Record<string, ReviewEntry>; counts: Record<ReviewStatus, number> }
+
+export interface AlertContext {
+  inside: { kind: string; name: string | null }[];
+  within_1km: Record<string, number>;
+  nearest_hospital: { name: string | null; distance_m: number } | null;
+  nearest_main_road: { class: string; name: string | null; distance_m: number } | null;
+  flags: string[];
+}
+export interface Facility { kind: string; name: string | null; lat: number; lon: number; id: string }
+export interface Context {
+  available: boolean | null; state?: string; error?: string; source?: string; fetched_utc?: string;
+  facilities: Facility[]; alerts: Record<string, AlertContext>;
+}
+
+export interface EventSummary { disaster: string; disaster_type: string; tiles: number; assessed: number; alerts: number; xbd_severe: number }
+export interface EventTile {
+  pair_id: string; tile: string; centre_lat: number; centre_lon: number; xbd_buildings: number; xbd_severe: number;
+  assessed: boolean; rank: number | null; alerts?: number; high?: number; medium?: number; severe_m2?: number; structures?: number;
+}
+export interface EventJob { state: "idle" | "running" | "done" | "failed"; disaster?: string; done?: number; total?: number; current?: string | null; error?: string }
+export interface EventDetail {
+  disaster: string; model_id: string; tiles: EventTile[]; rank_agreement_with_xbd: number | null; job: EventJob;
+  alerts: { pair_id: string; alert_id: string; severity: "high" | "medium"; severe_m2: number; ring: [number, number][] }[];
+  frames: { pair_id: string; assessed: boolean; ring: [number, number][] }[];
+}
+
+export const DISASTER_TYPES = ["earthquake", "fire", "flooding", "wind", "tsunami", "volcano", "other"];
+
+export interface BuildingProps {
+  building_id: string; predicted_class: DamageClass | null; class_probabilities: Record<DamageClass, number>;
+  confidence: number; review_status: "auto" | "needs_review"; reason_codes: string[]; true_class: DamageClass | null;
+  model_id: string; inference_mode: string; centroid_px: [number, number]; centroid_lnglat: [number, number] | null;
+  localized_fraction: number | null; area_m2?: number;
+}
+
+export interface Feature {
+  type: "Feature"; id: string; properties: BuildingProps;
+  geometry: { type: "Polygon"; coordinates: number[][][] } | { type: "MultiPolygon"; coordinates: number[][][][] };
+}
+
+export interface Zone {
+  zone_id: string; buildings: number; counts: Record<DamageClass, number>; priority: number;
+  centroid_px: [number, number]; centroid_lat: number; centroid_lon: number; hull_px: [number, number][];
+  member_ids: string[];
+}
+
+export interface Summary {
+  buildings: number; assessed: number; needs_review: number; coverage: number;
+  predicted: Record<DamageClass | "not-detected", number>; truth: Record<DamageClass | "un-classified", number>;
+  severe_assessed: number; severe_share: number;
+  vs_truth: { buildings_compared?: number; accuracy?: number; macro_f1_present_classes?: number; confusion?: number[][] };
+}
+
+export interface Alert {
+  alert_id: string; severity: "high" | "medium"; status: string; rule: string;
+  severe_area_m2: number; building_area_m2: number; severe_share: number; structures: number; severe: number;
+  counts: Record<DamageClass, number>; centroid_px: [number, number]; centroid_lat: number; centroid_lon: number;
+  area_m2: number; hull_px: [number, number][]; member_ids: string[];
+  low_confidence_structures?: number; low_confidence_share?: number;
+}
+
+export interface Benchmark {
+  xbd_buildings: number; xbd_found: number; recall: number; detections: number; detections_on_buildings: number;
+  precision: number; note: string;
+}
+
+export interface Assessment {
+  id: string; kind?: "area"; pair_id: string; created_utc: string; scene: Scene;
+  alerts?: Alert[]; alert_rule?: string; benchmark?: Benchmark; below_threshold?: unknown[];
+  model: { id: string; label: string; kind: string; mode: string; run: string; checkpoint: string; git_commit: string; epoch: number; arch: string };
+  review_confidence_threshold: number; summary: Summary; zones: Zone[];
+  isolated_severe: { building_id: string; predicted_class: DamageClass; centroid_px: [number, number]; centroid_lat: number; centroid_lon: number }[];
+  scene_metrics: { xview2?: { score: number; loc_f1: number; dmg_f1: number } };
+  has_damage_map: boolean; features: Feature[]; gates?: Gate[];
+  abstained?: boolean; abstain_reasons?: AbstainReason[]; withheld_alerts?: Alert[]; alert_rule_version?: number | null; low_confidence_share?: number;
+  provenance?: { app_commit?: string | null; checkpoint?: { run: string; sha256: string | null }; inputs?: Record<string, { sha256?: string | null; source?: string }>;
+    thresholds?: Record<string, unknown> };
+}
+
+async function json<T>(r: Response): Promise<T> {
+  if (r.status === 401) window.dispatchEvent(new Event("auth-expired"));
+  if (!r.ok) {
+    const text = await r.text();
+    let detail = text;
+    try { detail = JSON.parse(text).detail ?? text; } catch { /* plain text */ }
+    throw new Error(String(detail).slice(0, 300));
+  }
+  return r.json() as Promise<T>;
+}
+
+export const api = {
+  models: () => fetch("/api/models").then(json<ModelInfo[]>),
+  scene: (pair_id: string) => fetch(`/api/scenes/${pair_id}`).then(json<Scene>),
+  scenes: (split = "hold") => fetch(`/api/scenes?split=${split}`).then(json<{ disasters: string[]; scenes: Scene[]; dataset?: boolean }>),
+  assess: async (pair_id: string, model_id: string): Promise<Assessment> => {
+    const r = await fetch("/api/assess", {
+      method: "POST", headers: { "Content-Type": "application/json", }, body: JSON.stringify({ pair_id, model_id }),
+    }).then(json<{ id: string }>);
+    return fetch(`/api/assessments/${r.id}`).then(json<Assessment>);
+  },
+  assessArea: async (pair_id: string, model_id: string): Promise<Assessment> => {
+    const r = await fetch("/api/assess-area", {
+      method: "POST", headers: { "Content-Type": "application/json", }, body: JSON.stringify({ pair_id, model_id }),
+    }).then(json<{ id: string }>);
+    return fetch(`/api/assessments/${r.id}`).then(json<Assessment>);
+  },
+  setGeoOffset: (aid: string, east_m: number, north_m: number, method: string, note?: string) =>
+    fetch(`/api/assessments/${aid}/geo-offset`, { method: "PUT", headers: { "Content-Type": "application/json", }, body: JSON.stringify({ east_m, north_m, method, note }) }).then(json<GeoOffset>),
+  measureGeoOffset: (aid: string) => fetch(`/api/assessments/${aid}/geo-offset/measure`, { method: "POST" }).then(json<GeoSuggestion>),
+  assessment: (aid: string) => fetch(`/api/assessments/${aid}`).then(json<Assessment>),
+  policy: () => fetch("/api/policy").then(json<{ upload_retention_days: number | null; notice: string }>),
+  uploads: () => fetch("/api/uploads").then(json<Upload[]>),
+  upload: (form: FormData) => fetch("/api/uploads", { method: "POST", body: form }).then(json<Upload>),
+  examples: () => fetch("/api/examples").then(json<Example[]>),
+  exampleFile: async (id: string, name: string) => {
+    const r = await fetch(`/api/examples/${encodeURIComponent(id)}/${encodeURIComponent(name)}`);
+    if (!r.ok) throw new Error(`${name}: ${r.status}`);
+    return new File([await r.blob()], name, { type: r.headers.get("content-type") ?? "" });
+  },
+  reviews: (aid: string) => fetch(`/api/assessments/${aid}/reviews`).then(json<Reviews>),
+  review: (aid: string, alertId: string, status: ReviewStatus, note: string, seconds?: number, evidence_viewed?: boolean) =>
+    fetch(`/api/assessments/${aid}/alerts/${alertId}/review`, {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status, note, seconds, evidence_viewed }),
+    }).then(json<ReviewEntry & { counts: Record<ReviewStatus, number> }>),
+  context: (aid: string) => fetch(`/api/assessments/${aid}/context`).then(json<Context>),
+  exportUrl: (aid: string, kind: "alerts.geojson" | "structures.geojson" | "csv", include?: string) =>
+    kind === "csv" ? `/api/assessments/${aid}/export.csv${include ? `?include=${include}` : ""}`
+      : `/api/assessments/${aid}/export.geojson?layer=${kind.split(".")[0]}${include ? `&include=${include}` : ""}`,
+  editUpload: (id: string, patch: { name?: string; disaster_type?: string; event_date?: string }) =>
+    fetch(`/api/uploads/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json", }, body: JSON.stringify(patch) }).then(json<Upload>),
+  deleteUpload: (id: string) => fetch(`/api/uploads/${id}`, { method: "DELETE" }).then(json<{ deleted: string }>),
+  alignment: (id: string) => fetch(`/api/uploads/${id}/alignment`).then(json<Alignment>),
+  previewUrl: (id: string, which: "after" | "before_placed" | "before_auto" | "before_manual", v: number) => `/api/uploads/${id}/preview/${which}?v=${v}`,
+  alignManually: (id: string, pairs: number[][]) =>
+    fetch(`/api/uploads/${id}/alignment/manual`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pairs }) }).then(json<Alignment>),
+  chooseAlignment: (id: string, choice: AlignChoice) =>
+    fetch(`/api/uploads/${id}/alignment/choose`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ choice }) }).then(json<Alignment>),
+  confirmAlignment: (id: string) => fetch(`/api/uploads/${id}/alignment/confirm`, { method: "POST" }).then(json<Upload>),
+  events: (model: string) => fetch(`/api/events?model_id=${model}`).then(json<EventSummary[]>),
+  event: (disaster: string, model: string) => fetch(`/api/events/${disaster}?model_id=${model}`).then(json<EventDetail>),
+  assessEvent: (disaster: string, model_id: string, limit: number) =>
+    fetch(`/api/events/${disaster}/assess`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model_id, limit }) }).then(json<EventJob>),
+  eventJob: () => fetch("/api/events/job").then(json<EventJob>),
+  imageUrl: (pair_id: string, phase: "pre" | "post") => `/api/scenes/${pair_id}/image/${phase}`,
+  cropUrl: (aid: string, fid: string, phase: "pre" | "post") => `/api/assessments/${aid}/features/${fid}/crop/${phase}`,
+  geoUrl: (id: string, layer: "pre" | "post" | "damage") => `/api/assessments/${id}/geo/${layer}`,
+  damageMapUrl: (id: string) => `/api/assessments/${id}/damage-map`,
+  reportUrl: (id: string, fmt: "html" | "md") => `/api/assessments/${id}/report.${fmt}`,
+};
+
+export const pct = (x: number | undefined, d = 0) => (x === undefined ? "–" : `${(x * 100).toFixed(d)}%`);
+
+/** "hurricane-harvey" -> "Hurricane Harvey" */
+export const titleCase = (s: string) => s.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+/** "hurricane-harvey_00000149" -> "00000149" */
+export const tileNo = (pairId: string) => pairId.split("_").pop() ?? pairId;
+
+
+// ---- accounts ---------------------------------------------------------------------------------------------------
+export type Role = string;   // a role key: the four built-in roles or one an administrator created
+export interface User {
+  username: string; name: string; role: Role; role_label: string; unit: string; unit_name: string; unit_path: string; active: boolean;
+  must_change_password: boolean; created_utc?: string; last_login_utc?: string | null; permissions: string[]; temporary_password?: string | null;
+  two_step?: boolean; two_step_expected?: boolean;
+}
+export interface RoleInfo { key: string; label: string; description: string; builtin: boolean; permissions: string[]; users: number }
+export interface PermissionInfo { key: string; description: string; sensitive: boolean }
+export interface PermissionCatalogue { permissions: PermissionInfo[]; conflicts: { a: string; b: string; reason: string }[] }
+export interface UnitInfo { id: string; name: string; parent: string | null; path: string; users: number }
+export interface AuditEntry { seq: number; utc: string; action: string; actor: string; assessment: string | null; detail: Record<string, unknown> }
+export interface ApprovalOutcome { status: "pending" | "applied"; id: number; approvers: number }
+export interface ApprovalRequest {
+  id: number; kind: string; subject: string; payload: Record<string, unknown>; state: string; requested_by: string; decided_by: string | null; decision_note: string | null;
+  self_approved: boolean; requested_utc: string; expires_utc: string; decided_utc: string | null; description: string; can_decide: boolean; can_withdraw: boolean;
+}
+export interface ApprovedModel { approval?: ApprovalOutcome; gate?: unknown; default_model: string | null; approved_utc?: string; approved_by?: string; reason?: string; previous?: string | null; available?: { id: string; label: string }[] }
+export const can = (u: User, perm: string) => u.permissions.includes(perm);
+export interface DemoAccounts { password: string; accounts: { username: string; name: string; role: string; role_label: string; unit: string }[] }
+
+const send = (method: string, url: string, body?: unknown) =>
+  fetch(url, { method, headers: body === undefined ? undefined : { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+
+export const accounts = {
+  me: () => fetch("/api/auth/me").then(json<User>),
+  demo: () => fetch("/api/auth/demo-accounts").then((r) => (r.ok ? r.json() as Promise<DemoAccounts> : null)).catch(() => null),
+  login: async (username: string, password: string, code?: string): Promise<User> => {
+    const r = await send("POST", "/api/auth/login", { username, password, code: code || undefined });
+    if (r.status === 401) {
+      const body = await r.json().catch(() => ({}));
+      if (body?.detail?.two_step) throw new TwoStepNeeded(body.detail.message);
+      throw new Error(typeof body?.detail === "string" ? body.detail : "wrong username or password");
+    }
+    return json<User>(r);
+  },
+  twoStepSetup: () => send("POST", "/api/auth/two-step/setup").then(json<{ secret: string; uri: string }>),
+  twoStepEnable: (code: string) => send("POST", "/api/auth/two-step/enable", { code }).then(json<User>),
+  twoStepDisable: (password: string) => send("POST", "/api/auth/two-step/disable", { password }).then(json<User>),
+  logout: () => send("POST", "/api/auth/logout").then(json<{ ok: boolean }>),
+  changePassword: (current: string, next: string) => send("POST", "/api/auth/password", { current, new: next }).then(json<{ ok: boolean }>),
+  users: () => fetch("/api/admin/users").then(json<User[]>),
+  addUser: (u: { username: string; name: string; role: Role; unit: string; password?: string }) => send("POST", "/api/admin/users", u).then(json<User>),
+  editUser: (username: string, patch: { name?: string; role?: Role; unit?: string; active?: boolean }) => send("PATCH", `/api/admin/users/${username}`, patch).then(json<User>),
+  resetPassword: (username: string) => send("POST", `/api/admin/users/${username}/reset-password`).then(json<{ username: string; temporary_password: string }>),
+  roles: () => fetch("/api/admin/roles").then(json<RoleInfo[]>),
+  permissions: () => fetch("/api/admin/permissions").then(json<PermissionCatalogue>),
+  addRole: (r: { key: string; label: string; description: string; permissions: string[]; based_on?: string }) => send("POST", "/api/admin/roles", r).then(json<RoleInfo>),
+  setRolePermissions: (key: string, permissions: string[], reason: string) => send("PUT", `/api/admin/roles/${key}/permissions`, { permissions, reason }).then(json<{ approval: ApprovalOutcome }>),
+  approvals: (state?: string) => fetch(`/api/approvals${state ? `?state=${state}` : ""}`).then(json<ApprovalRequest[]>),
+  decideApproval: (id: number, approve: boolean, note: string) => send("POST", `/api/approvals/${id}/${approve ? "approve" : "reject"}`, { note }).then(json<ApprovalRequest>),
+  withdrawApproval: (id: number) => send("POST", `/api/approvals/${id}/withdraw`).then(json<ApprovalRequest>),
+  deleteRole: (key: string) => send("DELETE", `/api/admin/roles/${key}`).then(json<{ deleted: string }>),
+  units: () => fetch("/api/admin/units").then(json<UnitInfo[]>),
+  addUnit: (name: string, parent: string) => send("POST", "/api/admin/units", { name, parent }).then(json<UnitInfo>),
+  editUnit: (id: string, patch: { name?: string; parent?: string }) => send("PATCH", `/api/admin/units/${id}`, patch).then(json<UnitInfo>),
+  audit: (limit = 300, assessment?: string) => fetch(`/api/audit?limit=${limit}${assessment ? `&assessment=${encodeURIComponent(assessment)}` : ""}`).then(json<AuditEntry[]>),
+  auditVerify: () => fetch("/api/audit/verify").then(json<{ ok: boolean; entries: number; first_bad_line: number | null; reason: string }>),
+  approvedModel: () => fetch("/api/approved-model").then(json<ApprovedModel>),
+  approveModel: (model_id: string, reason: string, exception?: string) =>
+    send("PUT", "/api/admin/approved-model", { model_id, reason, exception: exception || undefined }).then(json<ApprovedModel>),
+  thresholds: () => fetch("/api/semantic/thresholds").then(json<Threshold[]>),
+  thresholdHistory: (key: string) => fetch(`/api/semantic/thresholds/${key}/history`).then(json<ThresholdVersion[]>),
+  setThreshold: (key: string, value: number, reason: string) => send("PUT", `/api/admin/thresholds/${key}`, { value, reason }).then(json<{ approval: ApprovalOutcome }>),
+};
+
+export class TwoStepNeeded extends Error {}
+
+// ---- governance ---------------------------------------------------------------------------------------------------
+export interface Threshold { version: number; key: string; value: number; effective_utc: string; set_by: string; decision_ref: string | null; note: string | null;
+  min?: number; max?: number; description?: string }
+export interface ThresholdVersion { value: number; effective_utc: string; set_by: string; decision_ref: string | null; note: string | null }
+export type EvidenceStatus = "ok" | "fail" | "not measured";
+export interface Evidence { type: "test" | "live" | "file" | "file_contains" | "record"; ref?: string; check?: string; status: EvidenceStatus; detail: string }
+export type ControlStatus = "met" | "partly met" | "not met" | "not measured";
+export interface Control { id: string; stage: string; name: string; rule: string; owner: string; evidence: Evidence[]; frameworks: Record<string, string[]>; status: ControlStatus }
+export interface Requirement { id: string; title: string; controls: string[]; status: "met" | "partly met" | "not met" }
+export interface Framework { key: string; name: string; role: string; how: string; requirements: Requirement[]; met: number; partly: number; total: number; score: number | null }
+export interface ControlRegister { checked_utc: string; tests_run_utc: string | null; stages: string[]; controls: Control[]; counts: Record<ControlStatus, number>; frameworks: Framework[] }
+export interface Criterion { id: string; group: string; text: string; metric: string; op: string; value: number | boolean; measured: number | boolean | null; status: "pass" | "fail" | "not measured" }
+export interface Scorecard { model: string; criteria: Criterion[]; passed: number; failed: string[]; missing: string[]; gate_open: boolean }
+export interface RegistryModel { id: string; label: string; run: string; status: "approved" | "candidate" | "retired"; approved_by: string | null; approved_utc: string | null;
+  checkpoint_sha256: string | null; test_score: number | null; hold_score: number | null; passed: number; failed: string[]; missing: string[]; gate_open: boolean; card_saved: boolean }
+export interface Precision { decided: number; confirmed: number; dismissed: number; retracted: number; precision: number | null }
+export interface Monitoring {
+  live_precision: { window: number; floor: number; overall: Precision; by_model: Record<string, Precision>; by_hazard: Record<string, Precision>;
+    dismissal_reasons: { note: string; reviewed_by: string; utc: string }[]; below_floor: boolean; enough_data: boolean };
+  abstention: { days: number; total: number; abstained: number; rate: number | null; reasons: { reason: string; n: number }[] };
+  drift: { ratio: number; last_30_days: { n: number; unusual: number; share: number | null }; previous_30_days: { n: number; unusual: number; share: number | null };
+    rising: boolean; months: { month: string; uploads: number; unusual: number; empty_share: number | null; brightness: number | null }[] };
+  review_behaviour: { seconds: number; confirmations: number; measured: number; quick: number; no_evidence: number; flagged: number; median_seconds: number | null;
+    share_flagged: number | null; by_reviewer: { actor: string; confirmations: number; flagged: number }[] };
+  agents?: AgentMonitoring;
+  incidents: { open: number; urgent: number; total: number }; pending_approvals: number;
+}
+export interface IncidentEvent { actor: string; action: string; note: string; utc: string }
+export interface Incident { id: number; kind: string; severity: "low" | "medium" | "high" | "serious"; title: string; description?: string; source: "person" | "check";
+  state: "open" | "investigating" | "closed"; opened_by: string; unit_id: string | null; links: Record<string, string>; opened_utc: string; closed_utc: string | null;
+  cause?: string | null; resolution?: string | null; closed_by?: string | null; events?: IncidentEvent[] }
+export interface Risk { id: string; stage: string; risk: string; cause: string; likelihood: number; severity: number; score: number; controls: string[]; planned: string;
+  owner: string; residual: string; status: "open" | "reduced" | "accepted" | "closed"; next_review: string; overdue: boolean; updated_by: string; updated_utc: string }
+export interface Decision { id: number; utc: string; kind: string; decision: string; reason: string; decided_by: string; approved_by: string | null; ref: string | null }
+export interface DataRegister {
+  datasets: { name: string; use: string; pairs: number; source: string; licence: string; verified: string; hashes: string; datasheet: string }[];
+  uploads: { id: string; name: string; unit_id: string; created_by: string; disaster_type: string; source: string | null; licence: string | null; rights_confirmed_by: string | null;
+    created: string; unusual: boolean | null; empty_share: number | null; metadata_removed: string[] | null; assessments: number; abstained: boolean | null; delete_after: string | null }[];
+  retention_days: number | null; notice: string;
+}
+export interface AccessRow { username: string; name: string; role: string; unit: string; active: boolean; last_login_utc: string | null; two_step: boolean;
+  last_review: { decision: string; note: string; reviewed_by: string; reviewed: string; current: boolean } | null; due: boolean }
+
+export const gov = {
+  controls: () => fetch("/api/gov/controls").then(json<ControlRegister>),
+  technicalFileUrl: "/api/gov/technical-file.md",
+  runChecks: () => send("POST", "/api/gov/checks").then(json<{ raised: Incident[] }>),
+  models: () => fetch("/api/gov/models").then(json<{ models: RegistryModel[]; criteria: { criteria: Criterion[]; written_utc: string } }>),
+  model: (id: string) => fetch(`/api/gov/models/${id}`).then(json<{ id: string; label: string; scorecard: Scorecard; config: Record<string, unknown> }>),
+  card: (id: string) => fetch(`/api/gov/models/${id}/card`).then(json<{ model: string; draft: boolean; markdown: string }>),
+  data: () => fetch("/api/gov/data").then(json<DataRegister>),
+  decisions: () => fetch("/api/gov/decisions").then(json<Decision[]>),
+  monitoring: () => fetch("/api/gov/monitoring").then(json<Monitoring>),
+  incidents: (state?: string) => fetch(`/api/gov/incidents${state ? `?state=${state}` : ""}`).then(json<Incident[]>),
+  incident: (id: number) => fetch(`/api/gov/incidents/${id}`).then(json<Incident>),
+  openIncident: (b: { kind: string; severity: string; title: string; description: string; assessment?: string; alert_id?: string }) =>
+    send("POST", "/api/gov/incidents", b).then(json<Incident>),
+  incidentAction: (id: number, action: "assess" | "note" | "close" | "reopen", b: { note?: string; severity?: string; cause?: string; resolution?: string }) =>
+    send("POST", `/api/gov/incidents/${id}/${action}`, b).then(json<Incident>),
+  risks: () => fetch("/api/gov/risks").then(json<Risk[]>),
+  updateRisk: (id: string, b: Partial<Risk> & { reason: string }) => send("PUT", `/api/gov/risks/${id}`, b).then(json<Risk>),
+  addRisk: (b: Partial<Risk> & { reason: string }) => send("POST", "/api/gov/risks", b).then(json<Risk>),
+  accessReviews: () => fetch("/api/gov/access-reviews").then(json<AccessRow[]>),
+  reviewAccess: (username: string, decision: "keep" | "disable", note: string) => send("POST", "/api/gov/access-reviews", { username, decision, note }).then(json<unknown>),
+};
+
+// ---- agents ---------------------------------------------------------------------------------------------------------
+export type AgentKey = "report_drafter" | "incident_investigator" | "audit_assistant";
+export type RunState = "submitted" | "working" | "completed" | "checks_failed" | "failed" | "rejected" | "canceled";
+export interface AgentGate { open: boolean; failed: string[]; missing: string[]; evaluated_utc?: string | null }
+export interface AgentCriterion { id: string; text: string; target: string; measured: number | string | null; result: "pass" | "fail" | "not measured" }
+export interface AgentVersion { id: number; agent_key: AgentKey; version: string; model: string; prompt_sha256: string; tools_sha256: string; schema_sha256: string;
+  card_sha256: string; limits: Record<string, number | string>; status: "candidate" | "approved" | "retired"; approved_by: string | null; approved_utc: string | null;
+  created_utc: string; scorecard: { evaluated_utc?: string; criteria?: AgentCriterion[]; summary?: Record<string, unknown> }; gate: AgentGate }
+export interface AgentInfo { key: AgentKey; label: string; description: string; port: number; suspended: boolean; suspended_by: string | null; suspend_reason: string | null;
+  suspended_utc: string | null; versions: AgentVersion[]; approved: AgentVersion | null; tools: { tool_name: string; effect: string; description: string }[];
+  stats: { runs: number; passed: number; checks_failed: number; failed: number; tokens: number } }
+export interface AgentRegistry { agents: AgentInfo[]; enabled: boolean; tokens_today: number; token_cap: number; trace_ui: string | null }
+export interface AgentChecks { passed?: boolean; errors?: string[]; numbers?: number; claims_total?: number; claims_verified?: number; privacy_errors?: number;
+  rule_errors?: number; attempts?: number; stop_reason?: string; seconds?: number }
+export interface AgentRunRow { id: number; agent_key: AgentKey; agent_label: string; version: string; purpose: "use" | "evaluation"; trigger: string; state: RunState;
+  requested_by: string; subject: Record<string, unknown>; checks: AgentChecks; tokens: number; llm_calls: number; tool_calls: number; model_used: string | null;
+  parent_run_id: number | null; started_utc: string; finished_utc: string | null; seconds: number; decision: string | null; decided_by: string | null }
+export interface AgentStep { id: number; kind: "llm_call" | "tool_call" | "a2a_call" | "guard"; source: string; name: string; input: unknown; output: unknown; ok: boolean;
+  error: string | null; ms: number | null; prompt_tokens: number | null; completion_tokens: number | null; sha256: string; utc: string }
+export interface AgentClaim { claim_no: number; text: string; value: string; step_id: number | null; field_path: string; recorded: string | null; verified: boolean; reason: string }
+export interface AgentRun extends Omit<AgentRunRow, "decision" | "decided_by" | "tokens"> {
+  agent_label: string; output: unknown; output_md: string | null; error: string | null; trace_id: string | null; steps_sha256: string | null; prompt_tokens: number;
+  completion_tokens: number; version_model: string; version_status: string; steps: AgentStep[]; steps_verified: { ok: boolean; bad_steps: number[] };
+  claims: AgentClaim[]; children: { id: number; agent_key: string; state: RunState }[]; pseudonyms: Record<string, string>; can_decide: boolean;
+  decision: { decision: string; reason: string; edited_md: string | null; edit_chars: number; seconds_to_decide: number | null; decided_by: string; decided_utc: string } | null;
+  effect?: Record<string, unknown> | null }
+export interface AgentMonitoring { window: number; runs: number; checks_failed: number; fail_rate: number | null; fail_floor: number;
+  decisions: { n: number; unedited: number; quick: number; rejected: number }; unedited_share: number | null; unedited_floor: number; quick_seconds: number;
+  guard_flags_today: number; tokens_today: number; token_cap: number }
+
+export const agents = {
+  registry: () => fetch("/api/agents").then(json<AgentRegistry>),
+  runs: (agent?: string) => fetch(`/api/agents/runs${agent ? `?agent=${agent}` : ""}`).then(json<AgentRunRow[]>),
+  run: (id: number) => fetch(`/api/agents/runs/${id}`).then(json<AgentRun>),
+  draftReport: (assessment_id: string) => send("POST", "/api/agents/report-drafts", { assessment_id }).then(json<{ id: number }>),
+  investigate: (incident_id: number) => send("POST", "/api/agents/investigations", { incident_id }).then(json<{ id: number }>),
+  prepareAudit: (traceability_sample = 20) => send("POST", "/api/agents/audits", { traceability_sample }).then(json<{ id: number }>),
+  decide: (id: number, b: { decision: "accepted" | "edited" | "rejected"; reason?: string; edited_md?: string; seconds?: number }) =>
+    send("POST", `/api/agents/runs/${id}/decision`, b).then(json<AgentRun>),
+  suspend: (key: string, reason: string) => send("POST", `/api/agents/${key}/suspend`, { reason }).then(json<AgentRegistry>),
+  release: (key: string, reason: string, exception: string) => send("POST", `/api/agents/${key}/release`, { reason, exception }).then(json<ApprovalOutcome>),
+  resume: (key: string, reason: string) => send("POST", `/api/agents/${key}/resume`, { reason }).then(json<ApprovalOutcome>),
+};
+
+/** Ask the shell to open the Agent runs page at one run (used by the in-context agent buttons). */
+export const openAgentRun = (id: number) => window.dispatchEvent(new CustomEvent("open-agent-run", { detail: id }));
+
+export const NO_XBD = "The benchmark tiles come from the xBD dataset, which is not installed here. Uploads work without it; to add it, see the README (Train and evaluate).";
