@@ -219,6 +219,53 @@ threshold or agent release and a **second** approves it. The database refuses th
 
 The incident investigator stays unreleased: it did not meet its pass marks.
 
+## Notifications: who is told, and how
+
+Monitoring that nobody hears about does nothing, so every event that needs a person reaches them twice: in the app (the bell at the top
+right) and by email. Who is told is a table in the database (`gov.notify_rules`), not code, and the application can only read it.
+
+| Event | Who is told | Escalation if nobody acts |
+| --- | --- | --- |
+| An analyst proposes a high-priority alert | Officers of that unit and the units above it | After 4 h, the officers one unit up |
+| An officer confirms an alert | The unit's **responders** list (email), with location, area, structures and the limits of use; the analyst in the app | – |
+| An officer retracts a confirmed alert | The responders, so nobody acts on it | – |
+| An incident opens (by a person, or by monitoring: live precision below its floor, upload drift, rubber-stamp reviews, a broken audit chain, an agent failing its checks) | Incident managers; a serious one also the **supervisor** list | After 8 h a reminder; a serious incident not assessed in 24 h goes to the supervisor |
+| A release or threshold change is filed | The administrators who may approve it (never the requester) | After 24 h a reminder |
+
+- **Every message is a record.** `gov.notifications` keeps each message with its delivery state; the database refuses deleting one or
+  changing what it said. Governance staff see them on **Notifications** (auditor, administrator), with the rules and the scheduler.
+- **Nothing is sent twice, nobody is silently left out.** An email that cannot be delivered is retried, then marked failed; three failures
+  in an hour open an incident. A person or list with no address uses `ENVIROSENSE_NOTIFY_DEFAULT_EMAIL`, and the message says whom it was
+  meant for, so a demonstration works with one mailbox.
+- **A message cannot approve anything.** It links into the page where the person acts, under the normal rules (two people, own unit).
+- **Live monitoring runs on its own.** Every 5 minutes (threshold `scheduler_interval_s`) the app runs the monitoring checks, the
+  reminders and the delivery; **Notifications → Run checks now** does it at once. `ENVIROSENSE_SCHEDULER=0` turns it off.
+
+**Sending real email.** Without a mail server, emails are written to `runs/outbox/*.eml` (open them in any mail program) and nothing
+leaves the machine. To send them, add to `app/.env` (git-ignored):
+
+```
+ENVIROSENSE_NOTIFY_DEFAULT_EMAIL=you@example.org
+ENVIROSENSE_SMTP_HOST=smtp.gmail.com
+ENVIROSENSE_SMTP_PORT=587
+ENVIROSENSE_SMTP_USER=you@example.org
+ENVIROSENSE_SMTP_PASSWORD=<an app password: Google account → Security → 2-Step Verification → App passwords>
+ENVIROSENSE_SMTP_FROM=you@example.org
+ENVIROSENSE_APP_URL=http://127.0.0.1:8000
+```
+
+Restart the app, then **account menu → Email for notifications → Send a test**. Each person can set their own address there.
+
+**Demonstration scenarios:**
+
+| Scenario | How to trigger it | What arrives |
+| --- | --- | --- |
+| A disaster | Steps 1–3 of the journey above | "Alert proposed" to the officers; on confirmation, "Confirmed damage alert" to the responders |
+| A change needing a second person | `uv run python -m app.scripts.demo_notify approval` | "Approval needed" to the other administrator |
+| Silence escalates | `uv run python -m app.scripts.demo_notify escalate` (judges the deadlines 25 h ahead) | Reminders, and an open serious incident to the supervisor |
+| Tampering | `uv run python -m app.scripts.demo_notify tamper` | One audit entry is changed with the database owner's rights, the chain check opens a serious incident and people are emailed; the entry is then restored and the chain verifies again |
+| A reviewer rubber-stamping | Confirm at least 10 alerts, more than half of them in under 5 s or without opening the evidence; the next scheduled check (or **Run checks now**) | "Many confirmations look like rubber stamps" incident to the incident managers |
+
 ## Connect a language model (for the agents)
 
 The damage model does not use a language model. Only the three agents on the **Agents** page do (report drafter, incident investigator, audit
