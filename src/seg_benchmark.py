@@ -35,7 +35,8 @@ from torch.utils.data import DataLoader, Dataset  # noqa: E402
 
 import augment  # noqa: E402
 
-XBD = ROOT / "data" / "xbd"
+XBD = ROOT / "data" / "xbd"                   # --data-root replaces it (main); the defaults keep the original paths
+SPLITS = ROOT / "configs" / "pair_splits.csv"  # --splits replaces it
 MEAN = np.array([0.485, 0.456, 0.406], np.float32) * 255
 STD = np.array([0.229, 0.224, 0.225], np.float32) * 255
 DMG_NAMES = ["no-damage", "minor-damage", "major-damage", "destroyed"]
@@ -46,9 +47,9 @@ PERILS = ["unknown", "fire", "flooding", "wind", "volcano", "earthquake", "tsuna
 
 
 def pair_info():
-    """pair_id -> (disaster, peril index, fold, official split) from configs/pair_splits.csv (hazard type = its disaster_type)."""
+    """pair_id -> (disaster, peril index, fold, official split) from configs/pair_splits.csv or --splits (hazard type = its disaster_type)."""
     import pandas as pd
-    d = pd.read_csv(ROOT / "configs" / "pair_splits.csv")
+    d = pd.read_csv(SPLITS)
     return {r.pair_id: (r.disaster, PERILS.index(r.disaster_type), int(r.fold), r.official_split) for r in d.itertuples()}
 
 
@@ -89,13 +90,14 @@ class Pairs(Dataset):
         aug = an augment.AugConfig (any-angle rotation, flip, zoom, pre-only perspective, colour; the masks follow the images), or None for the
         original flip / quarter-turn / brightness augmentation."""
         self.items, self.crop, self.train, self.mis, self.aug = items, crop, train, mis, aug
+        self.root = XBD     # the dataset root when the set is made (travels with it to the loader workers)
 
     def __len__(self):
         return len(self.items)
 
     def __getitem__(self, i):
         split, pid = self.items[i]
-        load = lambda name, flag=cv2.IMREAD_COLOR: cv2.imread(str(XBD / split / name), flag)
+        load = lambda name, flag=cv2.IMREAD_COLOR: cv2.imread(str(self.root / split / name), flag)
         pre = load(f"images/{pid}_pre_disaster.png")[:, :, ::-1]
         post = load(f"images/{pid}_post_disaster.png")[:, :, ::-1]
         loc = load(f"targets/{pid}_pre_disaster_target.png", cv2.IMREAD_UNCHANGED)
@@ -306,10 +308,13 @@ def provenance() -> dict:
     from datetime import datetime, timezone
     import hashlib
     git = lambda *a: subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True, text=True).stdout.strip()
-    splits = ROOT / "configs" / "pair_splits.csv"      # the frozen assignment of every pair to train / validation / test: its hash proves which split was used
-    return {"git_commit": git("rev-parse", "HEAD"), "git_dirty_src": bool(git("status", "--porcelain", "src")),
-            "splits_sha256": hashlib.sha256(splits.read_bytes()).hexdigest() if splits.exists() else None,
-            "command": " ".join(sys.argv), "started_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")}
+    splits = SPLITS                                    # the frozen assignment of every pair to train / validation / test: its hash proves which split was used
+    rec = {"git_commit": git("rev-parse", "HEAD"), "git_dirty_src": bool(git("status", "--porcelain", "src")),
+           "splits_sha256": hashlib.sha256(splits.read_bytes()).hexdigest() if splits.exists() else None,
+           "command": " ".join(sys.argv), "started_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")}
+    if os.environ.get("ENVIROSENSE_DATA_MANIFEST"):   # set by the application's training runner: the manifest of the approved dataset
+        rec["data_manifest_sha256"] = os.environ["ENVIROSENSE_DATA_MANIFEST"]
+    return rec
 
 
 def available_ram_gb():
@@ -352,12 +357,16 @@ def main():
     p.add_argument("--holdout-fold", type=int, default=-1,
                    help="event-held-out run: train on every pair outside this fold of configs/pair_splits.csv (all subsets), score the fold per event")
     p.add_argument("--eval-test", action="store_true")
+    p.add_argument("--data-root", default="data/xbd", help="xBD-layout dataset (<split>/images, labels, targets); relative paths are under the project root")
+    p.add_argument("--splits", default="configs/pair_splits.csv", help="pair_id -> disaster, hazard type, fold, official split (CSV); relative to the project root")
     p.add_argument("--resume", default="", help="last.pt of an earlier run: continue from its weights and optimizer state; "
                    "--epochs then counts the additional epochs, with a fresh warm-up and cosine cycle starting at --lr")
     p.add_argument("--cycle-offset", type=int, default=0,
                    help="with --resume from this run's own last.pt after an interruption: epochs of the --epochs cosine cycle already done, "
                    "so the schedule continues where it stopped (no new warm-up) and only the remaining epochs run")
     a = p.parse_args()
+    global XBD, SPLITS
+    XBD, SPLITS = ROOT / a.data_root, ROOT / a.splits      # an absolute path stays as given
 
     # Multi-GPU: launched with torchrun, one process per GPU; --bs is the global batch, split across GPUs.
     distributed = "LOCAL_RANK" in os.environ
