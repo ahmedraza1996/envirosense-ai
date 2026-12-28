@@ -72,7 +72,7 @@ def card(run_dir: Path) -> str:
            "- Decision support for analysts triaging building damage from before and after optical satellite images (app/governance/intended_use.md).",
            "- Not for dispatch, safety, insurance or legal decisions; every alert is a draft until a person confirms it.", "",
            "## 3. Training and evaluation data",
-           f"- xBD train + tier3: {cfg.get('n_train', '?')} pairs for training, {cfg.get('n_val', '?')} for picking the checkpoint (frozen in configs/pair_splits.csv).",
+           f"- xBD train + tier3: {cfg.get('n_train', '?')} pairs for training, {cfg.get('n_val', '?')} for picking the checkpoint (" + (f"split saved in `{cfg['splits_file']}`" if cfg.get('splits_file') else "frozen in configs/pair_splits.csv") + ").",
            "- Scored on the official xBD test (933 pairs) and hold (933 pairs) splits. They contain the same disasters as training (in-distribution).", "",
            "## 4. Results (xView2 score = 0.3 x building F1 + 0.7 x damage F1)", "",
            "| Split | Score | Building F1 | Damage F1 | " + " | ".join(CLASSES) + " |", "| --- | --- | --- | --- | " + " | ".join("---" for _ in CLASSES) + " |"]
